@@ -201,7 +201,8 @@ def test_yf_price_and_info_recover_from_one_transient_failure_each():
             calls["info"] += 1
             if calls["info"] == 1:
                 raise RuntimeError("transient info outage")
-            return {"sector": "Technology", "revenueGrowth": 0.10, "totalCash": 5.0, "totalDebt": 2.0, "marketCap": 1e9}
+            return {"sector": "Technology", "revenueGrowth": 0.10, "totalCash": 5.0, "totalDebt": 2.0, "marketCap": 1e9,
+                    "targetMedianPrice": 246.90}
 
         income_stmt = None
         dividends = None
@@ -227,6 +228,7 @@ def test_yf_price_and_info_recover_from_one_transient_failure_each():
     assert d["price"] == 123.45
     assert d["sector"] == "Technology"
     assert d["az_rev_ttm"] == 10.0 and d["az_cash"] == 5.0
+    assert d["analysts"]["target"] == 246.90 and d["analysts"]["upsidePct"] == 100.0  # vs the price just fetched
     assert calls["fast_info"] == 2 and calls["info"] == 2
     assert len(sleeps) == 2  # one backoff for the price, one for info
 

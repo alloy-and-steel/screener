@@ -11,17 +11,20 @@ const aapl: Row = {
   DCF_Intrinsic_Value: 87.26,
   DCF_Value_Low: 70.02,
   DCF_Value_High: 104.98,
+  analysts: { score: 36, parts: { rating: 42, upside: 13, agreement: 71 }, rating: 2.16, count: 38, target: 360, low: 250, high: 425, upsidePct: 7.13 },
 }
 
 describe('fairPrices', () => {
-  it('lists the Lynch, Graham and DCF fair prices with the DCF range', () => {
+  it('lists the Lynch, Graham, DCF and analyst fair prices with their ranges', () => {
     const fp = fairPrices(aapl)
     expect(fp.map((f) => [f.method, f.value])).toEqual([
       ['Lynch', 52.98],
       ['Graham', 120.27],
       ['DCF', 87.26],
+      ['Analysts', 360],
     ])
     expect(fp[2].range).toEqual({ low: 70.02, high: 104.98 })
+    expect(fp[3].range).toEqual({ low: 250, high: 425 })
     expect(fp[0].range).toBeNull()
   })
 
@@ -32,10 +35,11 @@ describe('fairPrices', () => {
   })
 
   it('keeps a method it could not value as null — never 0 — with no gap', () => {
-    const [lynch, graham, dcf] = fairPrices({ Ticker: 'JPM', Price: 329.07, Graham_Graham_FV: 576.18 })
+    const [lynch, graham, dcf, analysts] = fairPrices({ Ticker: 'JPM', Price: 329.07, Graham_Graham_FV: 576.18 })
     expect(lynch).toEqual({ method: 'Lynch', value: null, vsPrice: null, range: null })
     expect(graham.value).toBe(576.18)
     expect(dcf).toEqual({ method: 'DCF', value: null, vsPrice: null, range: null })
+    expect(analysts).toEqual({ method: 'Analysts', value: null, vsPrice: null, range: null })
   })
 
   it('has no gap when there is no price', () => {

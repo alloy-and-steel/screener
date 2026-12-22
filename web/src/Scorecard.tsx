@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import type { AlphaPicksSummary, Row, Azqato } from './types'
+import type { AlphaPicksSummary, AnalystPart, Row, Azqato } from './types'
 import { INDEX_NAMES } from './types'
 import { DASH, Dot, RangeBar, RsiGauge, TONE, capB, compactUsd, num, pct, signTone, signedPct, usd } from './format'
 import { poolNames } from './filters'
@@ -8,6 +8,7 @@ import { dataNote, sectorLabel } from './dataText'
 import { useI18n } from './i18n'
 import { fairPrices } from './fairPrice'
 import { analystRatingsUrl } from './links'
+import { ANALYST_PARTS, ratingName } from './analysts'
 import { emulatorStatus, factorGrades, gradeTone, heldView, ratingTone } from './quant'
 import { statusLabel } from './messages'
 import { TIER_LABEL, TIER_TONE, azNetCashMc, combinedVerdict, verdictLines, verdicts, type Driver, type Verdict } from './score'
@@ -219,7 +220,7 @@ function QuantPanel({ row, summary }: { row: Row; summary?: AlphaPicksSummary })
   )
 }
 
-// What each method says the stock is worth next to today's price. Kept as three
+// What each method says the stock is worth next to today's price. Kept as separate
 // numbers on purpose (see fairPrice.ts): the spread between them is the signal.
 function FairPricePanel({ row }: { row: Row }) {
   const { m } = useI18n()
@@ -237,7 +238,7 @@ function FairPricePanel({ row }: { row: Row }) {
         {fairPrices(row).map((f) => (
           <div key={f.method} className="flex items-baseline justify-between gap-3 text-sm">
             <dt className="text-slate-400">
-              {f.method} <span className="text-xs text-slate-500">{m.fairHint[f.method]}</span>
+              {m.fairMethod[f.method]} <span className="text-xs text-slate-500">{m.fairHint[f.method]}</span>
             </dt>
             <dd className="tnum text-right text-slate-100">
               {usd(f.value)}
@@ -252,24 +253,53 @@ function FairPricePanel({ row }: { row: Row }) {
   )
 }
 
-// What Wall Street firms say, one tap away (links.ts has why it isn't inline).
-function AnalystRatingsLink({ row }: { row: Row }) {
+// The firms' consensus as one 0-100 number (analysts.py), its three parts, and
+// a link to each firm's own rating (links.ts has why those aren't inline).
+// Informational, like Overall.
+function AnalystPanel({ row }: { row: Row }) {
   const { m } = useI18n()
+  const a = row.analysts
+  const name = ratingName(a?.rating)
+  const detail: Record<AnalystPart, string> = {
+    rating: name ? `${statusLabel(m, name)} · ${num(a?.rating)}${a?.count ? ` · ${m.analystFirms(a.count)}` : ''}` : DASH,
+    upside: a?.target != null ? `${usd(a.target)} · ${signedPct(a.upsidePct)}` : DASH,
+    agreement: a?.low != null && a.high != null ? m.analystSpread(usd(a.low), usd(a.high)) : DASH,
+  }
   return (
-    <a
-      href={analystRatingsUrl(row.Ticker)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-1 p-4 ring-1 ring-inset ring-white/[0.07] hover:bg-white/[0.06]"
-    >
-      <span>
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">{m.analystRatings}</span>
-        <span className="block text-sm text-slate-300">{m.analystRatingsSub}</span>
-      </span>
-      <span className="text-base text-slate-500" aria-hidden>
-        ↗
-      </span>
-    </a>
+    <div className="mt-3 rounded-2xl bg-surface-1 p-4 ring-1 ring-inset ring-white/[0.07]">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">{m.analystScore}</div>
+          <div className="text-xs text-slate-500">{m.analystScoreSub}</div>
+        </div>
+        <span className="tnum shrink-0 text-lg font-bold text-slate-100">{a?.score != null ? `${a.score}/100` : DASH}</span>
+      </div>
+      {a ? (
+        <dl className="space-y-1.5">
+          {ANALYST_PARTS.map((k) => (
+            <div key={k} className="flex items-baseline justify-between gap-3 text-sm">
+              <dt className="text-slate-400">
+                {m.analystPart[k]}
+                <div className="tnum text-xs text-slate-500">{detail[k]}</div>
+              </dt>
+              <dd className="tnum font-medium text-slate-100">{num(a.parts[k], 0)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {a?.score == null ? <p className="mt-2 text-xs text-slate-500">{m.analystNoScore}</p> : null}
+      <a
+        href={analystRatingsUrl(row.Ticker)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="-mb-2 mt-3 flex min-h-11 items-center justify-between gap-3 border-t border-white/[0.06] pt-2 text-sm text-slate-300 hover:text-sky-300"
+      >
+        {m.analystLink}
+        <span className="text-base text-slate-500" aria-hidden>
+          ↗
+        </span>
+      </a>
+    </div>
   )
 }
 
@@ -426,7 +456,7 @@ export default function Scorecard({ row, alphaPicks, onClose }: { row: Row; alph
                 ))}
               </div>
               <FairPricePanel row={row} />
-              <AnalystRatingsLink row={row} />
+              <AnalystPanel row={row} />
               <PicksPanel row={row} />
               <OverallPanel row={row} />
               <QuantPanel row={row} summary={alphaPicks} />

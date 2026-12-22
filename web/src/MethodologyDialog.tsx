@@ -82,6 +82,16 @@ function BodyEn() {
         sheets); a missing pillar is simply excluded from the average rather than penalized.
       </Block>
 
+      <Block title="Analyst score — what the firms say">
+        A 0&ndash;100 score from the Wall Street firms covering the stock; it does{' '}
+        <strong className="text-slate-100">not</strong> count toward the pass filter.{' '}
+        <strong className="text-slate-100">Average rating 40%</strong> (Strong Buy scores 100, Hold or worse 0, because firms rarely
+        say Sell), <strong className="text-slate-100">target vs price 40%</strong> (the median 12-month price target; 40% or more above
+        today&rsquo;s price scores 100, at or below it 0) and <strong className="text-slate-100">agreement 20%</strong> (how close the
+        highest and lowest targets sit). The weights are ours. It uses the consensus of all the firms, so no firm counts for more than
+        another, and it needs at least three. Sort by <em>Analyst score</em> to rank on it; the scorecard links to each firm&rsquo;s own rating.
+      </Block>
+
       <Block title="SA-style quant + Alpha Picks emulator — a forward test">
         Our approximation of Seeking Alpha&rsquo;s Quant Rating, built from the same free data as the screens &mdash; it is{' '}
         <strong className="text-slate-100">not</strong> SA&rsquo;s rating and does <strong className="text-slate-100">not</strong> count
@@ -104,7 +114,7 @@ function BodyEn() {
         Each card shows the four verdicts (a green-tinted tile is a pass), the informational Overall score in the ring,
         and the headline numbers: PEG, forward PEG, forward EPS growth, the Graham and Lynch discounts to fair value, dividend yield and
         where the price sits in its 52-week range. Tap a card (or type a ticker and press Enter) for the full scorecard &mdash; every
-        verdict, its drivers, the fair price by each of Lynch, Graham and a DCF beside today&rsquo;s price (shown separately, never averaged: they often disagree by 2&times; or more), an RSI gauge, the per-pool Azqato ranks and the raw fundamentals behind them. Tighten the filter to{' '}
+        verdict, its drivers, the fair price by each of Lynch, Graham, a DCF and the analysts&rsquo; median target beside today&rsquo;s price (shown separately, never averaged: they often disagree by 2&times; or more), an RSI gauge, the per-pool Azqato ranks and the raw fundamentals behind them. Tighten the filter to{' '}
         <em>All 4</em>, or relax it to see names that clear 2, 1, or any; narrow to one pool with the pool picker (<em>All pools</em>). The dot at the top
         shows how old the data is; the app checks for a new screen in the background and offers it when one lands, and keeps working
         offline once installed. A stock is <em>picked</em> at each level the first time it clears exactly 1, 2, 3 or all 4 screens:
@@ -183,6 +193,14 @@ function BodyZh() {
         缺少的支柱直接排除在平均之外，而不是扣分。
       </Block>
 
+      <Block title="分析師分數 — 各家機構怎麼看">
+        由追蹤該股的華爾街機構看法算出的 0&ndash;100 分數；<strong className="text-slate-100">不</strong>計入通過篩選。
+        <strong className="text-slate-100">平均評級 40%</strong>（強力買進為 100 分，持有或更差為 0 分，因為機構很少給出賣出）、
+        <strong className="text-slate-100">目標價對比股價 40%</strong>（取 12 個月目標價中位數；高於目前股價 40% 以上為 100 分，等於或低於股價為 0 分）、
+        <strong className="text-slate-100">意見一致度 20%</strong>（最高與最低目標價的接近程度）。權重由我們自訂。分數採用所有機構的共識，
+        因此每家機構的份量相同，且至少需要三家。以<em>分析師分數</em>排序即可依此排名；評分卡附有各機構評級的連結。
+      </Block>
+
       <Block title="SA 風格量化評級＋Alpha Picks 模擬組合 — 前瞻測試">
         以與各篩選相同的免費資料，仿照 Seeking Alpha 量化評級建立的近似值 &mdash; 它
         <strong className="text-slate-100">不是</strong> SA 的評級，也<strong className="text-slate-100">不</strong>計入通過篩選。五項因子評等，A+ 至 F，
@@ -200,7 +218,7 @@ function BodyZh() {
       <Block title="閱讀篩選結果">
         每張卡片顯示四個評等（綠色底色代表通過）、圓環中僅供參考的綜合分數，以及主要數字：PEG、預估 PEG、預估 EPS 成長、Graham 與
         Lynch 相對合理價值的折價、殖利率，以及股價在 52 週區間中的位置。點選卡片（或輸入代號後按 Enter）可開啟完整評分卡 &mdash;
-        每個評等及其驅動因素、Lynch、Graham 與 DCF 各自估出的合理價及目前股價（分開列出、從不取平均：三者常相差兩倍以上）、RSI 量表、Azqato 在各股池的排名，以及背後的原始基本面數據。篩選器可收緊到<em>全 4</em>，
+        每個評等及其驅動因素、Lynch、Graham、DCF 與分析師目標價中位數各自的合理價及目前股價（分開列出、從不取平均：彼此常相差兩倍以上）、RSI 量表、Azqato 在各股池的排名，以及背後的原始基本面數據。篩選器可收緊到<em>全 4</em>，
         或放寬為通過 2 項、1 項或不限；用股池選單可縮小到單一股池（<em>全部股池</em>）。頂端的圓點顯示資料新舊；App
         會在背景檢查新的篩選結果並在出爐時提示，安裝後也能離線使用。股票第一次恰好通過 1、2、3 或全部 4 項篩選時，即在該層級
         <em>入選</em>：卡片顯示您所篩選層級的入選日期、價格及其後漲跌；評分卡則列出全部四個層級。之後的入選不會取代較早的紀錄。

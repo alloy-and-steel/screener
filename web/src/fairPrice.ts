@@ -2,11 +2,12 @@ import type { Row } from './types'
 import { changeSince } from './selection'
 
 // What each method says the stock is worth, side by side. Deliberately never
-// blended into one number: the three routinely disagree by 2x or more, and that
-// spread is information. Lynch is the PEGY = 1 value (EPS x (growth + yield))
+// blended into one number: they routinely disagree by 2x or more, and that
+// spread is information. Analysts is the median 12-month target of the firms
+// covering it, with their lowest-to-highest range. Lynch is the PEGY = 1 value (EPS x (growth + yield))
 // that his grade is measured against; Graham the rate-adjusted 1974 formula;
 // DCF the screen-grade FCFF/WACC value with its stressed-to-optimistic range.
-export type FairMethod = 'Lynch' | 'Graham' | 'DCF'
+export type FairMethod = 'Lynch' | 'Graham' | 'DCF' | 'Analysts'
 
 export interface FairPrice {
   method: FairMethod
@@ -25,9 +26,12 @@ function estimate(method: FairMethod, v: number | null | undefined, price: numbe
 export function fairPrices(row: Row): FairPrice[] {
   const lo = val(row.DCF_Value_Low)
   const hi = val(row.DCF_Value_High)
+  const aLo = val(row.analysts?.low)
+  const aHi = val(row.analysts?.high)
   return [
     estimate('Lynch', row.Lynch_FV_GplusD, row.Price),
     estimate('Graham', row.Graham_Graham_FV, row.Price),
     estimate('DCF', row.DCF_Intrinsic_Value, row.Price, lo !== null && hi !== null ? { low: lo, high: hi } : null),
+    estimate('Analysts', row.analysts?.target, row.Price, aLo !== null && aHi !== null ? { low: aLo, high: aHi } : null),
   ]
 }

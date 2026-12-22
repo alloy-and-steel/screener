@@ -128,6 +128,10 @@ export interface Row {
   // three-screen ledger's `picks` field is retired and never read.)
   picks4?: Picks | null
 
+  // Analyst score (analysts.py): the firms' average rating and price targets.
+  // Informational. Absent on datasets published before it existed.
+  analysts?: Analysts | null
+
   // SA-style quant rating (saquant.py) — an approximation of Seeking Alpha's
   // Quant Rating from free data. Informational: never part of the pass gate.
   saQuant?: SaQuant
@@ -191,6 +195,19 @@ export interface Scores {
   piotroski: number | null
   altman: number | null
   dcf_discount: number | null
+}
+
+export type AnalystPart = 'rating' | 'upside' | 'agreement'
+
+export interface Analysts {
+  score: number | null // 0-100; null under 3 firms or with any input missing
+  parts: Record<AnalystPart, number | null> // each 0-100 before weighting (40/40/20)
+  rating: number | null // average, 1 = Strong Buy .. 5 = Strong Sell
+  count: number | null // firms with a price target
+  target: number | null // median 12-month target
+  low: number | null
+  high: number | null
+  upsidePct: number | null // median target vs the row's Price
 }
 
 // The five factors, in display order (saquant.FACTORS).

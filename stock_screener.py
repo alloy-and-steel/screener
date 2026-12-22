@@ -40,6 +40,7 @@ import alphapicks
 import selections
 from saquant import RATINGS as SA_RATINGS, sa_quant_all
 from wealthmatica import wealthmatica_profile
+from analysts import analyst_profile
 
 # Load .env when running locally; no-op in GitHub Actions (env vars already set)
 load_dotenv()
@@ -1193,6 +1194,18 @@ def _wealthmatica_from_statements(inc, cf) -> dict:
     )
 
 
+def _analysts_from_info(info: dict, price: float | None) -> dict:
+    """The analyst score (analysts.py) on the consensus in Yahoo's `.info`."""
+    return analyst_profile(
+        price=price,
+        rating=info.get("recommendationMean"),
+        count=info.get("numberOfAnalystOpinions"),
+        target=info.get("targetMedianPrice"),
+        low=info.get("targetLowPrice"),
+        high=info.get("targetHighPrice"),
+    )
+
+
 EBITDA_LABELS = ["EBITDA", "Normalized EBITDA"]
 SA_MOMENTUM_WINDOWS = {"ret3m": 63, "ret6m": 126, "ret9m": 189}  # trading days back
 SA_MIN_12M_CLOSES = 240  # the 1y history is ~251 closes; fewer -> no 12-month return
@@ -1761,6 +1774,8 @@ def get_yf_price_and_history(ticker: str) -> dict:
         "sa_eps_trend_0y": None,
         "sa_eps_trend_1y": None,
         "sa_net_revisions_0y": None,
+        # Analyst score (analysts.py)
+        "analysts": None,
         # Phase 7 additions: raw DataFrames for Piotroski/Altman (newest-first columns)
         "income_stmt_df": None,
         "balance_sheet_df": None,
@@ -1804,6 +1819,7 @@ def get_yf_price_and_history(ticker: str) -> dict:
     info = _yf_fetch("info", lambda: t.info) or {}
     result["sector"] = info.get("sector")
     result["industry"] = info.get("industry")
+    result["analysts"] = _analysts_from_info(info, result["price"])
     result["beta"] = _safe_float(info.get("beta"))
     result["price_currency"] = info.get("currency")
     result["financial_currency"] = info.get("financialCurrency")
@@ -2103,6 +2119,7 @@ def get_combined_data(ticker: str, finnhub: dict | None = None) -> dict:
         "sa_eps_trend_0y": yf_data["sa_eps_trend_0y"],
         "sa_eps_trend_1y": yf_data["sa_eps_trend_1y"],
         "sa_net_revisions_0y": yf_data["sa_net_revisions_0y"],
+        "analysts": yf_data["analysts"],
         "beta": yf_data["beta"],
         "price_currency": yf_data["price_currency"],
         "financial_currency": yf_data["financial_currency"],
@@ -2576,6 +2593,9 @@ def process_ticker(ticker: str, aaa_yield: float, risk_free_rate: float | None =
     # ── Wealthmatica checklist (4th gating system) — absolute, per ticker ──
     row["wealthmatica"] = _wealthmatica_from_statements(fund.get("income_stmt_df"), fund.get("cashflow_df"))
 
+    # ── Analyst score (informational) — absolute, from the consensus in .info ──
+    row["analysts"] = fund.get("analysts")
+
     # ── SA-style quant inputs (informational) — the rating is sector-relative,
     #    so run_screener grades them in one pass and drops this private key ──
     row["Industry"] = fund.get("industry")
@@ -3004,6 +3024,10 @@ def _compute_stats(df: pd.DataFrame) -> dict:
     wm_verdicts = [wm.get("pass") for wm in wm_col if isinstance(wm, dict)] if wm_col is not None else []
     coverage_stats["tickers_with_wealthmatica_verdict"] = sum(1 for v in wm_verdicts if v is not None)
     coverage_stats["wealthmatica_pass_count"] = sum(1 for v in wm_verdicts if v is True)
+    an_col = df["analysts"] if "analysts" in df.columns else None
+    coverage_stats["tickers_with_analyst_score"] = (
+        sum(1 for a in an_col if isinstance(a, dict) and a.get("score") is not None) if an_col is not None else 0
+    )
     saq_col = df["saQuant"] if "saQuant" in df.columns else None
     saq_ratings = [q.get("rating") for q in saq_col if isinstance(q, dict)] if saq_col is not None else []
     coverage_stats["saquant_rating_counts"] = {k: saq_ratings.count(k) for k in SA_RATINGS}

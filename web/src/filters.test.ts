@@ -23,6 +23,12 @@ describe('sortRows', () => {
     expect(sortRows(pegs, 'peg').map((r) => r.Ticker)).toEqual(['C', 'A', 'B'])
   })
 
+  it('sorts by analyst score, a real zero ahead of no score', () => {
+    const an = (score: number | null) => ({ score }) as unknown as Row['analysts']
+    const rows = [row('NONE'), row('ZERO', { analysts: an(0) }), row('FEW', { analysts: an(null) }), row('TOP', { analysts: an(94) })]
+    expect(sortRows(rows, 'analysts').map((r) => r.Ticker)).toEqual(['TOP', 'ZERO', 'NONE', 'FEW'])
+  })
+
   it('ranks a non-positive PEG (shrinking earnings) after every positive one, ahead of missing', () => {
     const rows = [row('NEG', { Lynch_PEG: -0.5 }), row('NONE'), row('HI', { Lynch_PEG: 2.1 }), row('LO', { Lynch_PEG: 0.4 })]
     expect(sortRows(rows, 'peg').map((r) => r.Ticker)).toEqual(['LO', 'HI', 'NEG', 'NONE'])

@@ -52,6 +52,7 @@ export const SORTS = {
   best: { dir: 'desc', keys: (r) => [combinedVerdict(r).passCount, n(r.azqato?.score)] },
   azqato: { dir: 'desc', keys: (r) => [n(r.azqato?.score)] },
   overall: { dir: 'desc', keys: (r) => [n(r.OverallScore)] },
+  analysts: { dir: 'desc', keys: (r) => [n(r.analysts?.score)] },
   graham: { dir: 'desc', keys: (r) => [n(r.Graham_Graham_Discount_Pct)] },
   lynch: { dir: 'desc', keys: (r) => [n(r.Lynch_Lynch_Discount_Pct)] },
   peg: { dir: 'asc', keys: (r) => [pegKey(n(r.Lynch_PEG))] },

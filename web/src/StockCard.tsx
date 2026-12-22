@@ -5,6 +5,7 @@ import { azPegDisplay, combinedVerdict, verdicts } from './score'
 import { pickViews, type PickView } from './selection'
 import { sectorLabel } from './dataText'
 import { useI18n } from './i18n'
+import { analystLine } from './analysts'
 
 function Stat({ label, value, className = 'text-slate-100' }: { label: string; value: string; className?: string }) {
   return (
@@ -90,6 +91,7 @@ function StockCard({ row, minPass, onOpen }: { row: Row; minPass: number; onOpen
   const c = combinedVerdict(row)
   const az = row.azqato
   const picks = pickViews(row, minPass, new Date(), lang)
+  const an = analystLine(row)
 
   return (
     <button
@@ -146,8 +148,14 @@ function StockCard({ row, minPass, onOpen }: { row: Row; minPass: number; onOpen
         <Stat label={m.stat.divYield} value={pct(row.DivYield_Pct)} />
       </div>
 
-      {picks.length ? (
+      {picks.length || an ? (
         <div className="-mt-1 space-y-0.5 text-[12px] text-slate-500">
+          {an ? (
+            <div className="tnum truncate">
+              {m.analystCard(an.score, usd(an.target))}
+              <span className={`ml-1.5 font-medium ${signTone(an.upsidePct)}`}>{signedPct(an.upsidePct)}</span>
+            </div>
+          ) : null}
           {picks.map((e) => (
             <PickLine key={e.level} e={e} />
           ))}

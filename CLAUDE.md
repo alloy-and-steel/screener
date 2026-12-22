@@ -143,6 +143,15 @@ earnings-yield (`_sector_allows`). All `SCORE_*`/`PILLAR_WEIGHTS`/`DCF_*`
 band constants are `[ASSUMED]` first-pass estimates — monitor `stats.json`'s
 `score_distribution`/`pillar_averages` before tuning them.
 
+**Analyst score (informational, not gated)** — `analysts.py`: 0-100 from the
+consensus in yfinance `.info` (already fetched): average rating 40, median
+target vs price 40, high-low target spread 20; under 3 firms or any input
+missing -> `None`. Weights and bands are `[ASSUMED]`. Owner asked for a custom
+score, not a fifth gate (2026-12-22). It is consensus-only because no free
+source carries current ratings firm by firm: Yahoo's `upgrades_downgrades`
+froze on 2026-11-12, and StockAnalysis's terms ban scripted collection, so the
+Scorecard links there (`links.ts`).
+
 **SA-style quant + Alpha Picks emulator (informational, not gated)** — a forward
 test of Seeking Alpha's published method (research and reconstruction spec:
 `docs/research/seeking-alpha-quant.md`). `saquant.py` grades five factors
@@ -232,6 +241,7 @@ already-prefixed dict. The frontend reads those exact keys (`web/src/score.ts`,
 Each row also carries `picks4` (`{"1"|"2"|"3"|"4": {at, price}}`, levels never
 reached absent, null if never picked) merged in by `write_json` from the ledger,
 and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
+`analysts` (`{score, parts, rating, count, target, low, high, upsidePct}`),
 `saQuant` (`{rating, score, capped, grades, pctiles}`) and `alphaPicks`
 (`{streak, position}` or null).
 
@@ -261,6 +271,7 @@ and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
 - `azqato.py` — `wilder_rsi`, `pct_of_52w_range`, `azqato_profile` (pure).
 - `wealthmatica.py` — `wealthmatica_profile` (pure); `stock_screener.
   _wealthmatica_from_statements` extracts its inputs from the yfinance frames.
+- `analysts.py` — `analyst_profile` (pure); `_analysts_from_info` feeds it.
 - `saquant.py` — SA-style quant rating (pure, sector-relative, one pass in
   `run_screener`); inputs from `_saquant_inputs` in `stock_screener.py`.
 - `alphapicks.py` — Alpha Picks emulator ledger (pure); carried in
@@ -277,7 +288,7 @@ and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
 - `tests/test_*.py` — offline regression suite (vanilla `assert`, no pytest,
   no network) covering the OverallScore engine, Phase 6 factors, Piotroski/
   Altman, the FCFF DCF stack, the output-validation guard, the selection
-  ledger, the Wealthmatica checklist, the SA-style rating and Alpha Picks
+  ledger, the Wealthmatica checklist, the analyst score, the SA-style rating and Alpha Picks
   emulator, and the KO
   Lynch/Graham formula fixture. Run individually (`python tests/test_X.py`)
   or via the CI/pre-flight loop (`for f in tests/test_*.py; do python "$f"; done`).
@@ -289,10 +300,8 @@ and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
   `localStorage`; the query is not saved), `selection.ts` (picks per level /
   move since; the card shows the levels at or above the pass floor, the
   scorecard all four), `StockCard.tsx`, `FilterBar.tsx`, `Header.tsx` (freshness chip, language toggle), `Toasts.tsx` (new-version /
-  new-data prompts), `Scorecard.tsx` (incl. `OverallPanel`), `fairPrice.ts` (Lynch/Graham/DCF
-  fair prices beside today's — never blended, the spread is the signal), `links.ts` (StockAnalysis analyst-ratings link — a link because its terms ban
-  scripted collection and Yahoo's per-firm feed, `upgrades_downgrades`, froze on
-  2026-11-12), `format.tsx`,
+  new-data prompts), `Scorecard.tsx` (incl. `OverallPanel`), `fairPrice.ts` (Lynch/Graham/DCF/analyst
+  fair prices beside today's — never blended, the spread is the signal), `analysts.ts` / `links.ts` (analyst score display, StockAnalysis link), `format.tsx`,
   `MethodologyDialog.tsx`, `App.tsx`, `i18n.tsx` (language: saved choice, else
   the browser's), `messages.tsx` (every UI string, `en` + `zh-TW`),
   `dataText.ts` (translates the English the backend writes into rows). Pure
