@@ -7,6 +7,7 @@ import { LEVELS, entryDate, pickViews } from './selection'
 import { dataNote, sectorLabel } from './dataText'
 import { useI18n } from './i18n'
 import { fairPrices } from './fairPrice'
+import { analystRatingsUrl } from './links'
 import { emulatorStatus, factorGrades, gradeTone, heldView, ratingTone } from './quant'
 import { statusLabel } from './messages'
 import { TIER_LABEL, TIER_TONE, azNetCashMc, combinedVerdict, verdictLines, verdicts, type Driver, type Verdict } from './score'
@@ -251,6 +252,27 @@ function FairPricePanel({ row }: { row: Row }) {
   )
 }
 
+// What Wall Street firms say, one tap away (links.ts has why it isn't inline).
+function AnalystRatingsLink({ row }: { row: Row }) {
+  const { m } = useI18n()
+  return (
+    <a
+      href={analystRatingsUrl(row.Ticker)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-1 p-4 ring-1 ring-inset ring-white/[0.07] hover:bg-white/[0.06]"
+    >
+      <span>
+        <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500">{m.analystRatings}</span>
+        <span className="block text-sm text-slate-300">{m.analystRatingsSub}</span>
+      </span>
+      <span className="text-base text-slate-500" aria-hidden>
+        ↗
+      </span>
+    </a>
+  )
+}
+
 // When the screen first picked this stock at each pass level (exactly 1, 2, 3
 // or 4 screens) and what it has done since. Every level is listed, so one it has
 // never reached reads as such; the first pick is never overwritten.
@@ -404,6 +426,7 @@ export default function Scorecard({ row, alphaPicks, onClose }: { row: Row; alph
                 ))}
               </div>
               <FairPricePanel row={row} />
+              <AnalystRatingsLink row={row} />
               <PicksPanel row={row} />
               <OverallPanel row={row} />
               <QuantPanel row={row} summary={alphaPicks} />
