@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { combinedVerdict, passesAll, verdictLines, wealthmaticaVerdict } from './score'
+import { azqatoVerdict, passCount, passesAll, lynchVerdict, secondVerdict, wealthmaticaVerdict } from './score'
 import { MESSAGES } from './messages'
 import type { Row, Wealthmatica } from './types'
 
@@ -33,26 +33,27 @@ describe('wealthmaticaVerdict', () => {
     const v = wealthmaticaVerdict({ Ticker: 'X', wealthmatica: WM } as Row, EN)
     expect(v.pass).toBe(true)
     expect(v.label).toBe('Pass')
-    expect(verdictLines('Wealthmatica', { Ticker: 'X', wealthmatica: WM } as Row, EN)[0].label).toBe('Pass · 4/5')
+    expect(v.detail).toBe('4/5')
     expect(v.drivers.map((d) => d.label)).toEqual([
       'Revenue growth',
       'Growth vs prior year',
       'FCF margin',
-      'FCF − stock comp',
+      'FCF margin after stock pay',
       'Gross margin',
       'Operating margin',
       'EPS',
     ])
   })
 
-  it('marks an N/A check with a dash and no tone, never as a fail', () => {
+  it('marks an N/A check with a dash, never as a fail', () => {
     const v = wealthmaticaVerdict({ Ticker: 'X', wealthmatica: WM } as Row, EN)
     const gm = v.drivers.find((d) => d.label === 'Gross margin')
-    expect(gm).toEqual({ label: 'Gross margin', value: '—', tone: 'slate' })
+    expect(gm).toEqual({ label: 'Gross margin', value: '—', note: '—', failed: false })
     expect(v.drivers.find((d) => d.label === 'Growth vs prior year')).toEqual({
       label: 'Growth vs prior year',
       value: '-3.1 pts',
-      tone: 'red',
+      note: 'Fail',
+      failed: true,
     })
   })
 
@@ -65,27 +66,40 @@ describe('wealthmaticaVerdict', () => {
   })
 })
 
+describe('azqatoVerdict', () => {
+  it('gives each metric its percentile, never 0 or 100, and a dash when it was not ranked', () => {
+    const row = { Ticker: 'X', azqato: { ...az('a'), revTTM: 366.3, revFwd: 5, epsTTM: null, epsFwd: -80, pctiles: { revTTM: 0.9991, revFwd: 0.5, epsFwd: 0.0003 } } } as unknown as Row
+    const note = Object.fromEntries(azqatoVerdict(row, EN).drivers.map((d) => [d.label, d.note]))
+    expect(note['Revenue growth, trailing']).toBe('99')
+    expect(note['Revenue growth, forward']).toBe('50')
+    expect(note['EPS growth, trailing']).toBe('—')
+    expect(note['EPS growth, forward']).toBe('1')
+  })
+})
+
 describe('in Chinese', () => {
   it('translates the grade and the drivers, not the verdict', () => {
     const r = { Ticker: 'X', wealthmatica: WM, Lynch_Lynch_Status: 'Strong Buy' } as Row
-    expect(verdictLines('Wealthmatica', r, ZH)[0].label).toBe('通過 · 4/5')
-    expect(verdictLines('Lynch', r, ZH)[0].label).toBe('強力買進')
-    expect(wealthmaticaVerdict(r, ZH).drivers[0]).toEqual({ label: '營收成長', value: '+18.2%', tone: 'green' })
-    expect(combinedVerdict(r).passCount).toBe(2)
+    expect([wealthmaticaVerdict(r, ZH).label, wealthmaticaVerdict(r, ZH).detail]).toEqual(['通過', '4/5'])
+    expect(lynchVerdict(r, ZH).label).toBe('強力買進')
+    expect(lynchVerdict(r, ZH).tagline).toBe('相對成長性便宜')
+    expect(wealthmaticaVerdict(r, ZH).drivers[0]).toEqual({ label: '營收成長', value: '+18.2%', note: '通過', failed: false })
+    expect(passCount(r)).toBe(2)
   })
 
   it('says N/A in Chinese, still without a count when the checklist could not judge', () => {
     const r = { Ticker: 'X', wealthmatica: { ...WM, pass: null } } as Row
-    expect(verdictLines('Wealthmatica', r, ZH)[0].label).toBe('不適用')
-    expect(verdictLines('Graham', r, ZH).map((l) => l.label)).toEqual(['不適用', '不適用'])
+    expect([wealthmaticaVerdict(r, ZH).label, wealthmaticaVerdict(r, ZH).detail]).toEqual(['不適用', null])
+    expect(secondVerdict('Graham', r, ZH)).toEqual({ name: '防禦性檢查', label: '不適用' })
+    expect(secondVerdict('Graham', { ...r, DefensiveLabel: 'Fail', DefensiveScore: 3 }, EN)).toEqual({ name: 'Defensive checks', label: 'Fail 3/8' })
   })
 })
 
 describe('the four-system gate', () => {
-  it('needs all four for "passes all" and the green tone', () => {
+  it('needs all four for "passes all"', () => {
     const four = { Ticker: 'X', ...ALL3, wealthmatica: WM } as Row
     const three = { Ticker: 'Y', ...ALL3, wealthmatica: { ...WM, pass: false } } as Row
-    expect([passesAll(four), combinedVerdict(four)]).toEqual([true, { passCount: 4, tone: 'green' }])
-    expect([passesAll(three), combinedVerdict(three)]).toEqual([false, { passCount: 3, tone: 'yellow' }])
+    expect([passesAll(four), passCount(four)]).toEqual([true, 4])
+    expect([passesAll(three), passCount(three)]).toEqual([false, 3])
   })
 })

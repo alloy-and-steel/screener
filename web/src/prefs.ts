@@ -1,6 +1,6 @@
 // The view a visitor last chose (pass floor, pool, sort), remembered on this
 // device. The search box is deliberately not saved: a stale query hiding most
-// cards on the next visit reads as missing data.
+// stocks on the next visit reads as missing data.
 
 import { SORTS, type SortKey } from './filters'
 import { INDEX_NAMES, type IndexName } from './types'

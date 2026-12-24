@@ -19,49 +19,18 @@ interface FilterBarProps {
   onSubmit: () => void
 }
 
-// Descending bars: "sorted by".
-const SORT_ICON = 'M3 5h14v1.5H3V5Zm2.5 4.25h9v1.5h-9v-1.5ZM8 13.5h4V15H8v-1.5Z'
-const CHEVRON = 'M5.5 7.5 10 12l4.5-4.5 1 1L10 14 4.5 8.5l1-1Z'
-
-// A native select, so the phone's own picker does the listing. The visible
-// face is the current choice as plain text with the transparent select laid
-// over it, so the choice always shows and truncates cleanly.
-function Picker<T extends string>({
-  label,
-  icon,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  icon?: string // svg path shown before the choice, naming what the picker does
-  value: T
-  options: { value: T; label: string }[]
-  onChange: (v: T) => void
-}) {
+// The current choice as plain text, with the phone's own picker behind it: a
+// transparent native select laid over the words.
+function Picker<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const current = options.find((o) => o.value === value)?.label ?? ''
   return (
-    <label className="relative flex h-11 min-w-0 items-center gap-1.5 rounded-xl bg-white/[0.04] pl-3 pr-8 text-[14px] ring-1 ring-inset ring-white/10 focus-within:ring-emerald-400/50">
-      {icon ? (
-        <svg viewBox="0 0 20 20" className="size-4 shrink-0 text-slate-500" fill="currentColor" aria-hidden>
-          <path d={icon} />
-        </svg>
-      ) : null}
-      <span className="truncate font-medium text-slate-100">{current}</span>
-      <svg
-        viewBox="0 0 20 20"
-        className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-500"
-        fill="currentColor"
-        aria-hidden
-      >
-        <path d={CHEVRON} />
+    <label className="relative flex h-11 min-w-0 items-center gap-1.5 rounded-sm focus-within:outline-2 focus-within:outline-link">
+      <span className="shrink-0 text-muted">{label}</span>
+      <span className="truncate">{current}</span>
+      <svg viewBox="0 0 10 6" className="h-1.5 w-2.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+        <path d="m1 1 4 4 4-4" />
       </svg>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        aria-label={label}
-        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-      >
+      <select value={value} onChange={(e) => onChange(e.target.value as T)} aria-label={label} className="absolute inset-0 cursor-pointer appearance-none text-[16px] opacity-0">
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -74,45 +43,31 @@ function Picker<T extends string>({
 
 const ALL_POOLS = 'all'
 
-// Scrolls with the page on phones (a sticky bar ate a quarter of the screen);
-// sticks under the header from tablet width up, where there is room.
+// Scrolls away on phones, where the column names are what must stay; stays put
+// above the table on wide screens.
 export default function FilterBar(p: FilterBarProps) {
   const { m } = useI18n()
   const poolOptions = [{ value: ALL_POOLS, label: m.allPools }, ...INDEX_NAMES.map((n) => ({ value: n as string, label: m.poolLabel[n] }))]
   const sortOptions = (Object.keys(SORTS) as SortKey[]).map((k) => ({ value: k, label: m.sortLabel[k] }))
   return (
-    <div className="-mx-4 flex flex-col gap-2 border-b border-white/[0.06] bg-canvas/85 px-4 py-3 backdrop-blur-xl sm:sticky sm:top-14 sm:z-20 sm:-mx-6 sm:px-6 lg:flex-row lg:items-center">
-      <label className="relative min-w-0 lg:flex-1">
-        <svg
-          viewBox="0 0 20 20"
-          className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-500"
-          fill="currentColor"
-          aria-hidden
-        >
-          <path d="M8.5 3a5.5 5.5 0 0 1 4.38 8.83l3.65 3.64-1.06 1.06-3.64-3.65A5.5 5.5 0 1 1 8.5 3Zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />
-        </svg>
-        <input
-          type="search"
-          enterKeyHint="search"
-          value={p.query}
-          onChange={(e) => p.onQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') p.onSubmit()
-          }}
-          placeholder={m.searchPlaceholder}
-          aria-label={m.searchLabel}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          className="h-11 w-full rounded-xl bg-white/[0.04] pl-10 pr-3 text-[16px] text-slate-100 ring-1 ring-inset ring-white/10 placeholder:text-slate-500 focus:bg-white/[0.06] focus:outline-none focus:ring-emerald-400/50"
-        />
-      </label>
+    <div className="bg-bg lg:sticky lg:top-0 lg:z-20 lg:flex lg:h-[60px] lg:items-center lg:gap-8">
+      <input
+        type="search"
+        enterKeyHint="search"
+        value={p.query}
+        onChange={(e) => p.onQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') p.onSubmit()
+        }}
+        placeholder={m.searchPlaceholder}
+        aria-label={m.searchLabel}
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+        className="h-11 w-full rounded-md border border-line bg-bg px-3 text-[16px] placeholder:text-muted focus:border-ink focus:outline-none lg:h-10 lg:w-72 lg:text-[15px]"
+      />
 
-      <div
-        role="group"
-        aria-label={m.screensPassed}
-        className="grid h-12 grid-cols-5 gap-0.5 rounded-xl bg-white/[0.04] p-0.5 ring-1 ring-inset ring-white/10 lg:w-96"
-      >
+      <div role="group" aria-label={m.screensPassed} className="mt-2 grid grid-cols-5 lg:mt-0 lg:flex lg:gap-6">
         {LEVELS.map((level) => {
           const on = p.minPass === level
           return (
@@ -122,25 +77,18 @@ export default function FilterBar(p: FilterBarProps) {
               aria-pressed={on}
               aria-label={m.passLevelCount(m.passLevelsSpoken[level], p.counts[level])}
               onClick={() => p.onMinPass(level)}
-              className={`flex items-center justify-center gap-1 rounded-lg text-[14px] font-medium transition-colors ${
-                on ? 'bg-slate-50 text-slate-950' : 'text-slate-300'
-              }`}
+              className={`tnum flex h-11 items-baseline justify-center gap-1 border-b-2 pt-2.5 ${on ? 'border-ink font-semibold' : 'border-transparent text-muted hover:text-ink'}`}
             >
               {m.passLevels[level]}
-              <span className="tnum text-[12px] text-slate-500">{p.counts[level]}</span>
+              <span className="text-[12px] font-normal text-muted">{p.counts[level]}</span>
             </button>
           )
         })}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 lg:w-[26rem]">
-        <Picker
-          label={m.pool}
-          value={p.pool ?? ALL_POOLS}
-          options={poolOptions}
-          onChange={(v) => p.onPool(v === ALL_POOLS ? null : (v as IndexName))}
-        />
-        <Picker label={m.sort} icon={SORT_ICON} value={p.sort} options={sortOptions} onChange={p.onSort} />
+      <div className="flex justify-between gap-6 text-[14px] lg:ml-auto lg:gap-8">
+        <Picker label={m.pool} value={p.pool ?? ALL_POOLS} options={poolOptions} onChange={(v) => p.onPool(v === ALL_POOLS ? null : (v as IndexName))} />
+        <Picker label={m.sort} value={p.sort} options={sortOptions} onChange={p.onSort} />
       </div>
     </div>
   )

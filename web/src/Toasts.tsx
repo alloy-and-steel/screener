@@ -10,7 +10,7 @@ function Toast({ children, onDismiss }: { children: React.ReactNode; onDismiss?:
   return (
     <div
       role="status"
-      className="toast-in pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-surface-3/90 py-2.5 pl-4 pr-2.5 text-sm text-slate-100 shadow-2xl shadow-black/60 backdrop-blur-xl"
+      className="pointer-events-auto flex w-full max-w-md items-center rounded-md bg-ink pl-4 text-[14px] text-bg shadow-lg"
     >
       <div className="min-w-0 flex-1">{children}</div>
       {onDismiss ? (
@@ -18,9 +18,11 @@ function Toast({ children, onDismiss }: { children: React.ReactNode; onDismiss?:
           type="button"
           onClick={onDismiss}
           aria-label={m.dismiss}
-          className="grid size-11 place-items-center rounded-full text-slate-400 hover:bg-white/10 hover:text-slate-100"
+          className="grid size-12 shrink-0 place-items-center"
         >
-          ✕
+          <svg viewBox="0 0 14 14" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+            <path d="m1 1 12 12M13 1 1 13" />
+          </svg>
         </button>
       ) : null}
     </div>
@@ -32,7 +34,7 @@ function Action({ onClick, children }: { onClick: () => void; children: React.Re
     <button
       type="button"
       onClick={onClick}
-      className="h-11 shrink-0 rounded-full bg-emerald-400 px-3.5 text-[13px] font-semibold text-emerald-950 transition hover:bg-emerald-300"
+      className="h-12 shrink-0 px-2 font-semibold underline underline-offset-4"
     >
       {children}
     </button>

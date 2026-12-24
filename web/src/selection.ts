@@ -27,14 +27,15 @@ export function entryDate(at: string, now: Date, lang: Lang): string {
 
 export const LEVELS: PickLevel[] = [4, 3, 2, 1]
 
-// The picks at or above `minPass` (the visitor's pass floor; 0 = any), highest
-// level first. Below the floor is left out: those are levels the visitor has
-// filtered away.
-export function pickViews(row: Row, minPass: number, now: Date, lang: Lang): PickView[] {
-  const picks = row.picks4
-  if (!picks) return []
-  return LEVELS.filter((l) => l >= minPass).flatMap((level) => {
-    const m = picks[`${level}`]
-    return m ? [{ level, date: entryDate(m.at, now, lang), price: m.price, change: changeSince(m.price, row.Price) }] : []
-  })
+// Every level this stock has been picked at, highest first.
+export function pickViews(row: Row, now: Date, lang: Lang): PickView[] {
+  return LEVELS.flatMap((level) => pickAt(row, level, now, lang) ?? [])
+}
+
+// The pick at exactly `level` screens: the list shows the one for the number of
+// screens a stock clears today, so its date matches the verdicts beside it.
+export function pickAt(row: Row, level: number, now: Date, lang: Lang): PickView | null {
+  const l = LEVELS.find((x) => x === level)
+  const mark = l && row.picks4?.[`${l}`]
+  return mark ? { level: l, date: entryDate(mark.at, now, lang), price: mark.price, change: changeSince(mark.price, row.Price) } : null
 }

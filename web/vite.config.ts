@@ -24,9 +24,9 @@ export default defineConfig({
       manifest: {
         name: 'Screener3000',
         short_name: 'Screener',
-        description: 'Four independent stock screens — Azqato, Lynch, Graham, Wealthmatica — over the S&P 500, Dow, Nasdaq-100 and more.',
-        theme_color: '#0b0d10',
-        background_color: '#0b0d10',
+        description: 'Four independent stock screens (Azqato, Lynch, Graham, Wealthmatica) over the S&P 500, Dow, Nasdaq-100 and more.',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },

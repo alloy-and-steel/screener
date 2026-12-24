@@ -73,6 +73,11 @@ describe('filterRows', () => {
     expect(filterRows(rows, { minPass: 0, pool: null, query: 'defens' }).map((r) => r.Ticker)).toEqual(['KO'])
   })
 
+  it('searches the company name, in rows that have one', () => {
+    const named = [...rows, row('MU', { Name: 'Micron Technology, Inc.' })]
+    expect(filterRows(named, { minPass: 0, pool: null, query: 'micron' }).map((r) => r.Ticker)).toEqual(['MU'])
+  })
+
   it('finds a sector by its Chinese name too', () => {
     expect(filterRows(rows, { minPass: 0, pool: null, query: '科技' }).map((r) => r.Ticker)).toEqual(['AAPL'])
     expect(filterRows(rows, { minPass: 0, pool: null, query: '必需' }).map((r) => r.Ticker)).toEqual(['KO'])

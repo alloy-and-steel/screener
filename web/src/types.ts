@@ -53,6 +53,7 @@ export interface Azqato {
 
 export interface Row {
   Ticker: string
+  Name?: string | null // absent on datasets published before 2026-12-24
   Price?: number | null
   MarketCap_B?: number | null
   EPS_TTM?: number | null

@@ -1,8 +1,8 @@
-// The analyst score (analysts.py) shaped for the card line and the scorecard.
+// The analyst score (analysts.py) shaped for the scorecard.
 // Informational, like Overall: score.ts's pass gate never reads it. The numbers
 // are all computed in Python; this only names the average rating.
 
-import type { AnalystPart, Analysts, Row } from './types'
+import type { AnalystPart } from './types'
 
 export type AnalystRating = 'Strong Buy' | 'Buy' | 'Hold' | 'Sell' | 'Strong Sell'
 
@@ -17,10 +17,3 @@ export function ratingName(avg: number | null | undefined): AnalystRating | null
 }
 
 export const ANALYST_PARTS: AnalystPart[] = ['rating', 'upside', 'agreement']
-
-// The one-line summary on a card; null when there is no score to show.
-export function analystLine(row: Row): { score: number; target: number | null; upsidePct: number | null } | null {
-  const a: Analysts | null | undefined = row.analysts
-  if (!a || a.score === null) return null
-  return { score: a.score, target: a.target, upsidePct: a.upsidePct }
-}

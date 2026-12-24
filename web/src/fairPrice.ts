@@ -35,3 +35,11 @@ export function fairPrices(row: Row): FairPrice[] {
     estimate('Analysts', row.analysts?.target, row.Price, aLo !== null && aHi !== null ? { low: aLo, high: aHi } : null),
   ]
 }
+
+// Places a price on one shared line, as a percent of its length: $0 to the
+// largest number drawn, so the gaps between methods are drawn to scale.
+export function priceScale(estimates: FairPrice[], price: number | null | undefined): (v: number) => number {
+  const drawn = estimates.flatMap((f) => [f.value, f.range?.high ?? null])
+  const max = Math.max(...[...drawn, val(price)].filter((v) => v !== null))
+  return (v) => (max > 0 ? Math.min(100, Math.max(0, (v / max) * 100)) : 0)
+}
