@@ -17,7 +17,7 @@ from analysts import WEIGHTS, analyst_profile  # noqa: E402
 
 
 def profile(**over):
-    base = dict(price=100.0, rating=2.0, count=10, target=120.0, low=90.0, high=174.0)
+    base = dict(price=100.0, rating=2.0, count=10, target=120.0, mean=125.0, low=90.0, high=174.0)
     base.update(over)
     return analyst_profile(**base)
 
@@ -37,7 +37,7 @@ def test_weighted_score_by_hand():
 
 def test_micron_2026_12_21():
     # 45 firms, 1.46, median $1,200, but targets from $361 to $3,000.
-    p = analyst_profile(price=800.0, rating=1.45833, count=45, target=1200.0, low=361.0, high=3000.0)
+    p = analyst_profile(price=800.0, rating=1.45833, count=45, target=1200.0, mean=1298.69, low=361.0, high=3000.0)
     assert p["parts"] == {"rating": 77, "upside": 100, "agreement": 0}, p
     assert p["score"] == 71
 
@@ -59,6 +59,13 @@ def test_missing_input_is_no_score_never_zero():
     assert p["target"] == 120.0 and p["upsidePct"] == 20.0 and p["parts"]["rating"] is None
 
 
+def test_average_target_is_published_beside_the_median_but_never_scored():
+    assert profile()["mean"] == 125.0 and profile()["target"] == 120.0
+    assert profile(mean=900.0)["score"] == profile()["score"]
+    p = profile(mean=None)
+    assert p["mean"] is None and p["score"] == 50  # absent, never copied from the median
+
+
 def test_too_few_firms_is_no_score():
     assert profile(count=2)["score"] is None and profile(count=2)["count"] == 2
     assert profile(count=3)["score"] == 50
@@ -73,7 +80,7 @@ def test_info_fields_reach_the_profile():
         "targetLowPrice": 361.0, "targetHighPrice": 3000.0,
     }
     p = screener._analysts_from_info(info, 800.0)
-    assert p["score"] == 71 and p["target"] == 1200.0 and p["count"] == 45
+    assert p["score"] == 71 and p["target"] == 1200.0 and p["mean"] == 1298.6888 and p["count"] == 45
     assert screener._analysts_from_info({}, 800.0)["score"] is None
 
 

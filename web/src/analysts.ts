@@ -1,7 +1,9 @@
 // The analyst score (analysts.py) shaped for the card line and the scorecard.
 // Informational, like Overall: score.ts's pass gate never reads it. The numbers
-// are all computed in Python; this only names the average rating.
+// are computed in Python; this names the average rating and sets the average
+// target beside today's price.
 
+import { changeSince } from './selection'
 import type { AnalystPart, Analysts, Row } from './types'
 
 export type AnalystRating = 'Strong Buy' | 'Buy' | 'Hold' | 'Sell' | 'Strong Sell'
@@ -23,4 +25,20 @@ export function analystLine(row: Row): { score: number; target: number | null; u
   const a: Analysts | null | undefined = row.analysts
   if (!a || a.score === null) return null
   return { score: a.score, target: a.target, upsidePct: a.upsidePct }
+}
+
+// The firms' 12-month targets as one price, both ways. The median leads (and is
+// the one scored): a single far-out target moves the average, not the median.
+export interface FirmTarget {
+  kind: 'median' | 'average'
+  value: number | null
+  vsPrice: number | null // percent from today's price to the target
+}
+
+export function firmTargets(row: Row): FirmTarget[] {
+  const target = (kind: FirmTarget['kind'], v: number | null | undefined): FirmTarget => {
+    const value = v ?? null
+    return { kind, value, vsPrice: value === null ? null : changeSince(row.Price, value) }
+  }
+  return [target('median', row.analysts?.target), target('average', row.analysts?.mean)]
 }

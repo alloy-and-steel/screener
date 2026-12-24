@@ -205,6 +205,7 @@ export interface Analysts {
   rating: number | null // average, 1 = Strong Buy .. 5 = Strong Sell
   count: number | null // firms with a price target
   target: number | null // median 12-month target
+  mean?: number | null // average target, display only; absent before 2026-12-24
   low: number | null
   high: number | null
   upsidePct: number | null // median target vs the row's Price

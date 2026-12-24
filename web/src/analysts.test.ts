@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analystLine, ratingName } from './analysts'
+import { analystLine, firmTargets, ratingName } from './analysts'
 import type { Analysts } from './types'
 
 const mu: Analysts = {
@@ -30,5 +30,16 @@ describe('analystLine', () => {
     expect(analystLine({ Ticker: 'X', analysts: { ...mu, score: 0 } })?.score).toBe(0)
     expect(analystLine({ Ticker: 'X', analysts: { ...mu, score: null } })).toBeNull()
     expect(analystLine({ Ticker: 'OLD' })).toBeNull() // a dataset from before the score
+  })
+})
+
+describe('firmTargets', () => {
+  it('gives the median and the average target, each against today’s price', () => {
+    const [median, average] = firmTargets({ Ticker: 'MU', Price: 800, analysts: { ...mu, mean: 1300 } })
+    expect(median).toEqual({ kind: 'median', value: 1200, vsPrice: 50 })
+    expect(average).toEqual({ kind: 'average', value: 1300, vsPrice: 62.5 })
+  })
+  it('leaves the average blank in a dataset from before it was collected', () => {
+    expect(firmTargets({ Ticker: 'MU', Price: 800, analysts: mu })[1]).toEqual({ kind: 'average', value: null, vsPrice: null })
   })
 })

@@ -1201,6 +1201,7 @@ def _analysts_from_info(info: dict, price: float | None) -> dict:
         rating=info.get("recommendationMean"),
         count=info.get("numberOfAnalystOpinions"),
         target=info.get("targetMedianPrice"),
+        mean=info.get("targetMeanPrice"),
         low=info.get("targetLowPrice"),
         high=info.get("targetHighPrice"),
     )

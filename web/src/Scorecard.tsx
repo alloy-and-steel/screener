@@ -6,9 +6,9 @@ import { poolNames } from './filters'
 import { LEVELS, entryDate, pickViews } from './selection'
 import { dataNote, sectorLabel } from './dataText'
 import { useI18n } from './i18n'
-import { fairPrices } from './fairPrice'
+import { fairMedian, fairPrices, MIN_FOR_MEDIAN } from './fairPrice'
 import { analystRatingsUrl } from './links'
-import { ANALYST_PARTS, ratingName } from './analysts'
+import { ANALYST_PARTS, firmTargets, ratingName } from './analysts'
 import { emulatorStatus, factorGrades, gradeTone, heldView, ratingTone } from './quant'
 import { statusLabel } from './messages'
 import { TIER_LABEL, TIER_TONE, azNetCashMc, combinedVerdict, verdictLines, verdicts, type Driver, type Verdict } from './score'
@@ -220,10 +220,11 @@ function QuantPanel({ row, summary }: { row: Row; summary?: AlphaPicksSummary })
   )
 }
 
-// What each method says the stock is worth next to today's price. Kept as separate
-// numbers on purpose (see fairPrice.ts): the spread between them is the signal.
+// What each method says the stock is worth next to today's price, then the
+// median of them. The separate numbers stay (see fairPrice.ts): their spread is a signal.
 function FairPricePanel({ row }: { row: Row }) {
   const { m } = useI18n()
+  const med = fairMedian(row)
   return (
     <div className="mt-3 rounded-2xl bg-surface-1 p-4 ring-1 ring-inset ring-white/[0.07]">
       <div className="mb-3">
@@ -247,6 +248,15 @@ function FairPricePanel({ row }: { row: Row }) {
             </dd>
           </div>
         ))}
+        <div className="flex items-baseline justify-between gap-3 border-t border-white/[0.06] pt-2 text-sm font-semibold">
+          <dt className="text-slate-200">
+            {m.fairMedian} <span className="text-xs font-normal text-slate-500">{m.fairMedianHint(med.count, MIN_FOR_MEDIAN)}</span>
+          </dt>
+          <dd className="tnum text-right text-slate-100">
+            {usd(med.value)}
+            {med.vsPrice !== null ? <span className={`ml-2 ${signTone(med.vsPrice)}`}>{signedPct(med.vsPrice, 0)}</span> : null}
+          </dd>
+        </div>
       </dl>
       <p className="mt-2 text-xs text-slate-500">{m.fairVsToday}</p>
     </div>
@@ -262,7 +272,7 @@ function AnalystPanel({ row }: { row: Row }) {
   const name = ratingName(a?.rating)
   const detail: Record<AnalystPart, string> = {
     rating: name ? `${statusLabel(m, name)} · ${num(a?.rating)}${a?.count ? ` · ${m.analystFirms(a.count)}` : ''}` : DASH,
-    upside: a?.target != null ? `${usd(a.target)} · ${signedPct(a.upsidePct)}` : DASH,
+    upside: a?.target != null ? `${m.analystTarget.median} · ${signedPct(a.upsidePct)}` : DASH,
     agreement: a?.low != null && a.high != null ? m.analystSpread(usd(a.low), usd(a.high)) : DASH,
   }
   return (
@@ -276,6 +286,19 @@ function AnalystPanel({ row }: { row: Row }) {
       </div>
       {a ? (
         <dl className="space-y-1.5">
+          {firmTargets(row).map((t) => (
+            <div key={t.kind} className="flex items-baseline justify-between gap-3 text-sm">
+              <dt className="text-slate-400">{m.analystTarget[t.kind]}</dt>
+              <dd className="tnum text-right text-slate-100">
+                {usd(t.value)}
+                {t.vsPrice !== null ? <span className={`ml-2 font-medium ${signTone(t.vsPrice)}`}>{signedPct(t.vsPrice, 0)}</span> : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {a ? (
+        <dl className="mt-3 space-y-1.5 border-t border-white/[0.06] pt-3">
           {ANALYST_PARTS.map((k) => (
             <div key={k} className="flex items-baseline justify-between gap-3 text-sm">
               <dt className="text-slate-400">

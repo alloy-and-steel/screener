@@ -16,8 +16,8 @@ Sell-side ratings crowd at Buy (sampled median 1.9, 90% better than 2.75), so
 Hold already scores 0. Every weight and band is [ASSUMED], set 2026-12-22 on 228
 sampled names so that scores spread over the range (median 58, top tenth 83+).
 
-The median target is used, not the mean: one $3,000 target on an $800 stock
-moves a mean. Fewer than MIN_ANALYSTS firms, or any input missing, means no
+The median target is scored, not the mean: one $3,000 target on an $800 stock
+moves a mean. The mean is published beside it for display only. Fewer than MIN_ANALYSTS firms, or any input missing, means no
 score -- None, never 0.
 
 Pure: no I/O, no network.
@@ -56,10 +56,10 @@ def _band(value: float, band: tuple[float, float]) -> float:
     return max(0.0, min(100.0, (value - zero) / (full - zero) * 100.0))
 
 
-def analyst_profile(price, rating, count, target, low, high) -> dict:
+def analyst_profile(price, rating, count, target, mean, low, high) -> dict:
     """The consensus as published, each part's 0-100, and the weighted score.
     Raw inputs are kept even where there is no score, for display."""
-    price, rating, target, low, high = (_positive(v) for v in (price, rating, target, low, high))
+    price, rating, target, mean, low, high = (_positive(v) for v in (price, rating, target, mean, low, high))
     n = _num(count)
     n = int(n) if n is not None else None
     upside = (target / price - 1.0) * 100.0 if target is not None and price is not None else None
@@ -80,6 +80,7 @@ def analyst_profile(price, rating, count, target, low, high) -> dict:
         "rating": round(rating, 2) if rating is not None else None,
         "count": n,
         "target": target,
+        "mean": mean,
         "low": low,
         "high": high,
         "upsidePct": round(upside, 2) if upside is not None else None,

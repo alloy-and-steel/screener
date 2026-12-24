@@ -146,7 +146,8 @@ band constants are `[ASSUMED]` first-pass estimates — monitor `stats.json`'s
 **Analyst score (informational, not gated)** — `analysts.py`: 0-100 from the
 consensus in yfinance `.info` (already fetched): average rating 40, median
 target vs price 40, high-low target spread 20; under 3 firms or any input
-missing -> `None`. Weights and bands are `[ASSUMED]`. Owner asked for a custom
+missing -> `None`. The mean target (`mean`) is display only: the median is
+scored because one far-out target drags a mean. Weights and bands are `[ASSUMED]`. Owner asked for a custom
 score, not a fifth gate (2026-12-22). It is consensus-only because no free
 source carries current ratings firm by firm: Yahoo's `upgrades_downgrades`
 froze on 2026-11-12, and StockAnalysis's terms ban scripted collection, so the
@@ -241,7 +242,7 @@ already-prefixed dict. The frontend reads those exact keys (`web/src/score.ts`,
 Each row also carries `picks4` (`{"1"|"2"|"3"|"4": {at, price}}`, levels never
 reached absent, null if never picked) merged in by `write_json` from the ledger,
 and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
-`analysts` (`{score, parts, rating, count, target, low, high, upsidePct}`),
+`analysts` (`{score, parts, rating, count, target, mean, low, high, upsidePct}`),
 `saQuant` (`{rating, score, capped, grades, pctiles}`) and `alphaPicks`
 (`{streak, position}` or null).
 
@@ -301,7 +302,7 @@ and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
   move since; the card shows the levels at or above the pass floor, the
   scorecard all four), `StockCard.tsx`, `FilterBar.tsx`, `Header.tsx` (freshness chip, language toggle), `Toasts.tsx` (new-version /
   new-data prompts), `Scorecard.tsx` (incl. `OverallPanel`), `fairPrice.ts` (Lynch/Graham/DCF/analyst
-  fair prices beside today's — never blended, the spread is the signal), `analysts.ts` / `links.ts` (analyst score display, StockAnalysis link), `format.tsx`,
+  fair prices beside today's, plus their median once 3+ have a value; the four stay visible — owner's call 2026-12-24), `analysts.ts` / `links.ts` (analyst score display, StockAnalysis link), `format.tsx`,
   `MethodologyDialog.tsx`, `App.tsx`, `i18n.tsx` (language: saved choice, else
   the browser's), `messages.tsx` (every UI string, `en` + `zh-TW`),
   `dataText.ts` (translates the English the backend writes into rows). Pure

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fairPrices } from './fairPrice'
+import { fairMedian, fairPrices } from './fairPrice'
 import type { Row } from './types'
 
 // AAPL as published 2026-10-07.
@@ -44,5 +44,26 @@ describe('fairPrices', () => {
 
   it('has no gap when there is no price', () => {
     expect(fairPrices({ Ticker: 'X', Graham_Graham_FV: 40 })[1].vsPrice).toBeNull()
+  })
+})
+
+describe('fairMedian', () => {
+  it('is the midpoint of the middle two when all four have a value', () => {
+    const med = fairMedian(aapl) // 52.98, 87.26, 120.27, 360
+    expect(med.count).toBe(4)
+    expect(med.value).toBeCloseTo(103.765)
+    expect(med.vsPrice).toBeCloseTo(-69.12, 1)
+  })
+
+  it('is the middle one of three, whatever order they come in and however far out the top one is', () => {
+    // JPM as published 2026-12-23: no DCF for a bank.
+    const jpm: Row = { Ticker: 'JPM', Price: 309.25, Lynch_FV_GplusD: 384.7, Graham_Graham_FV: 573.33, analysts: { ...aapl.analysts!, target: 371 } }
+    expect(fairMedian(jpm)).toMatchObject({ value: 384.7, count: 3 })
+    expect(fairMedian({ ...jpm, Graham_Graham_FV: 9000 }).value).toBe(384.7)
+  })
+
+  it('has no value on fewer than three — two would just be an average, one a repeat', () => {
+    expect(fairMedian({ Ticker: 'X', Price: 50, Lynch_FV_GplusD: 75, Graham_Graham_FV: 40 })).toEqual({ value: null, count: 2, vsPrice: null })
+    expect(fairMedian({ Ticker: 'X', Price: 50 })).toEqual({ value: null, count: 0, vsPrice: null })
   })
 })
