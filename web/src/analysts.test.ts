@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { analystLine, firmTargets, ratingName } from './analysts'
+import { firmTargets, ratingName } from './analysts'
 import type { Analysts } from './types'
 
 const mu: Analysts = {
@@ -19,17 +19,6 @@ describe('ratingName', () => {
       'Strong Buy', 'Strong Buy', 'Buy', 'Buy', 'Hold', 'Hold', 'Sell', 'Strong Sell',
     ])
     expect(ratingName(null)).toBeNull()
-  })
-})
-
-describe('analystLine', () => {
-  it('carries the score, target and gap', () => {
-    expect(analystLine({ Ticker: 'MU', analysts: mu })).toEqual({ score: 71, target: 1200, upsidePct: 50 })
-  })
-  it('keeps a real zero score, and shows nothing without one', () => {
-    expect(analystLine({ Ticker: 'X', analysts: { ...mu, score: 0 } })?.score).toBe(0)
-    expect(analystLine({ Ticker: 'X', analysts: { ...mu, score: null } })).toBeNull()
-    expect(analystLine({ Ticker: 'OLD' })).toBeNull() // a dataset from before the score
   })
 })
 

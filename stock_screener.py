@@ -770,7 +770,7 @@ VANGUARD_RAW_MIN, VANGUARD_RAW_MAX = 110, 500
 TOTAL_MARKET_RAW_MIN, TOTAL_MARKET_RAW_MAX = 2500, 5000
 TOTAL_MARKET_MIN, TOTAL_MARKET_MAX = 2800, 4200
 # The Total US pool admits a name only at >= $1B market cap (Finnhub
-# marketCapitalization, $M: the figure the card shows), checked in run_screener
+# marketCapitalization, $M: the figure the list shows), checked in run_screener
 # before the expensive yfinance fetch. It gates entry through that pool alone:
 # a curated pool's member is screened whatever its size.
 TOTAL_MARKET_MIN_CAP_M = 1000.0
@@ -2803,7 +2803,7 @@ def process_ticker(ticker: str, aaa_yield: float, risk_free_rate: float | None =
     row["score_dcf_discount_sub"] = scores["dcf_discount"]
 
     # ── Sector + price signals + fundamental factors ──────────────────
-    row["Name"] = fund.get("name")
+    row["Name"] = fund["name"]
     row["Sector"] = fund["sector"]
     row["Dist_52w_High_Pct"] = _r2(fund["dist_52w_high"])
     row["Dist_52w_Low_Pct"] = _r2(fund["dist_52w_low"])

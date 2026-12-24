@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emulatorStatus, factorGrades, gradeTone, heldView, ratingTone } from './quant'
+import { emulatorStatus, factorGrades, heldView } from './quant'
 import type { AlphaPicksSummary, Row } from './types'
 
 const summary = (over: Partial<AlphaPicksSummary> = {}): AlphaPicksSummary => ({
@@ -16,15 +16,6 @@ const summary = (over: Partial<AlphaPicksSummary> = {}): AlphaPicksSummary => ({
   firstEligibleOn: null,
   holdings: [],
   ...over,
-})
-
-describe('gradeTone / ratingTone', () => {
-  it('reads A and B as green, C as yellow, D and F as red, missing as slate', () => {
-    expect(['A+', 'B-', 'C+', 'C-', 'D+', 'F', null].map(gradeTone)).toEqual(['green', 'green', 'yellow', 'yellow', 'red', 'red', 'slate'])
-  })
-  it('reads buys green, Hold yellow, sells red, unrated slate', () => {
-    expect(['Strong Buy', 'Buy', 'Hold', 'Sell', 'Strong Sell', null].map(ratingTone)).toEqual(['green', 'green', 'yellow', 'red', 'red', 'slate'])
-  })
 })
 
 describe('factorGrades', () => {

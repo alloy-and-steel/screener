@@ -51,3 +51,11 @@ export function fairMedian(row: Row): { value: number | null; count: number; vsP
   const value = count % 2 ? vs[mid] : (vs[mid - 1] + vs[mid]) / 2
   return { value, count, vsPrice: changeSince(row.Price, value) }
 }
+
+// Places a price on one shared line, as a percent of its length: $0 to the
+// largest number drawn, so the gaps between methods are drawn to scale.
+export function priceScale(estimates: FairPrice[], price: number | null | undefined): (v: number) => number {
+  const drawn = estimates.flatMap((f) => [f.value, f.range?.high ?? null])
+  const max = Math.max(...[...drawn, val(price)].filter((v) => v !== null))
+  return (v) => (max > 0 ? Math.min(100, Math.max(0, (v / max) * 100)) : 0)
+}

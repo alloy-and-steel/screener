@@ -377,7 +377,7 @@ def test_combined_data_uses_the_finnhub_bundle_it_is_handed():
             pass
 
         fast_info = type("FI", (), {"last_price": 50.0})()
-        info = {}
+        info = {"longName": "Midco Industries"}
         income_stmt = dividends = cashflow = balance_sheet = None
         earnings_estimate = revenue_estimate = None
 
@@ -396,6 +396,7 @@ def test_combined_data_uses_the_finnhub_bundle_it_is_handed():
 
     assert finnhub_urls == [], finnhub_urls
     assert d["market_cap_b"] == 2.5
+    assert d["name"] == "Midco Industries"
 
 
 if __name__ == "__main__":

@@ -2,25 +2,9 @@
 // (alphapicks.py) for the Scorecard. Both are informational: score.ts's pass
 // gate never reads them.
 
-import type { Tone } from './format'
 import { changeSince } from './selection'
 import type { AlphaPicksSummary, Row, SaFactor } from './types'
 import { SA_FACTORS } from './types'
-
-// A+ .. B- green, C+ .. C- yellow, D+ and below red.
-export function gradeTone(grade: string | null | undefined): Tone {
-  if (!grade) return 'slate'
-  if (grade.startsWith('A') || grade.startsWith('B')) return 'green'
-  if (grade.startsWith('C')) return 'yellow'
-  return 'red'
-}
-
-export function ratingTone(rating: string | null | undefined): Tone {
-  if (rating === 'Strong Buy' || rating === 'Buy') return 'green'
-  if (rating === 'Hold') return 'yellow'
-  if (rating === 'Sell' || rating === 'Strong Sell') return 'red'
-  return 'slate'
-}
 
 export function factorGrades(row: Row): { factor: SaFactor; grade: string | null }[] {
   const g = row.saQuant?.grades

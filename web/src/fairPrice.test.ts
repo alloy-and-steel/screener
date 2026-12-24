@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fairMedian, fairPrices } from './fairPrice'
+import { fairMedian, fairPrices, priceScale } from './fairPrice'
 import type { Row } from './types'
 
 // AAPL as published 2026-10-07.
@@ -65,5 +65,20 @@ describe('fairMedian', () => {
   it('has no value on fewer than three — two would just be an average, one a repeat', () => {
     expect(fairMedian({ Ticker: 'X', Price: 50, Lynch_FV_GplusD: 75, Graham_Graham_FV: 40 })).toEqual({ value: null, count: 2, vsPrice: null })
     expect(fairMedian({ Ticker: 'X', Price: 50 })).toEqual({ value: null, count: 0, vsPrice: null })
+  })
+})
+
+describe('priceScale', () => {
+  it('runs from $0 to the largest number shown, ranges and today included', () => {
+    const at = priceScale(fairPrices(aapl), aapl.Price)
+    expect(at(0)).toBe(0)
+    expect(at(425)).toBe(100) // the analysts' high
+    expect(at(336.04)).toBeCloseTo(79.07, 1)
+  })
+
+  it('makes room for today when every estimate is below it', () => {
+    const x: Row = { Ticker: 'X', Price: 200, Graham_Graham_FV: 50 }
+    expect(priceScale(fairPrices(x), x.Price)(200)).toBe(100)
+    expect(priceScale(fairPrices(x), x.Price)(50)).toBe(25)
   })
 })

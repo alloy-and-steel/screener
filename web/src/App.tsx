@@ -1,20 +1,22 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import Header from './Header'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import Header, { Freshness } from './Header'
 import FilterBar, { type PassCounts } from './FilterBar'
-import StockCard from './StockCard'
+import StockList from './StockList'
 import Scorecard from './Scorecard'
 import MethodologyDialog from './MethodologyDialog'
 import Toasts from './Toasts'
 import { filterRows, sortRows, type SortKey } from './filters'
-import { combinedVerdict, passesAll } from './score'
+import { passCount, passesAll } from './score'
 import { useDataset } from './useDataset'
 import { loadPrefs, savePrefs } from './prefs'
 import { useI18n } from './i18n'
 import type { IndexName, Row } from './types'
 
-// Cards render in pages as the list is scrolled — ~2,000 cards at once is a
+// Rows render in pages as the list is scrolled — ~2,000 at once is a
 // noticeable stall on a phone, and nobody reads past the first screenful.
 const PAGE = 48
+
+const BUTTON = 'h-11 rounded-md border border-line px-4 hover:bg-fill'
 
 // The open scorecard lives in the URL hash (#AAPL), so it is linkable and the
 // phone's back gesture closes it.
@@ -48,14 +50,25 @@ function useHashTicker(): [string | null, (t: string | null) => void] {
   return [ticker, set]
 }
 
-// One line of context above the list. The per-screen pass counts that used
-// to sit here as tiles pushed the first card below the fold on a phone.
+// The table needs about 1,000px; narrower screens get the three-line rows.
+const WIDE = '(min-width: 64rem)'
+function useWide(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const q = window.matchMedia(WIDE)
+      q.addEventListener('change', changed)
+      return () => q.removeEventListener('change', changed)
+    },
+    () => window.matchMedia(WIDE).matches,
+  )
+}
+
 function Summary({ rows, pool }: { rows: Row[]; pool: IndexName | null }) {
   const { m } = useI18n()
   const all = useMemo(() => rows.filter(passesAll).length, [rows])
   return (
-    <h1 className="text-balance pb-3 pt-4 text-[17px] font-semibold leading-snug tracking-tight text-slate-100 sm:pt-6 sm:text-2xl">
-      {m.summary(<span className="tnum text-emerald-300">{all}</span>, <span className="tnum">{rows.length}</span>, pool ? m.poolLabel[pool] : null)}
+    <h1 className="tnum mt-3 text-balance text-[22px] font-semibold leading-tight sm:text-[26px]">
+      {m.summary(all.toLocaleString('en-US'), rows.length.toLocaleString('en-US'), pool ? m.poolLabel[pool] : null)}
     </h1>
   )
 }
@@ -71,6 +84,7 @@ export default function App() {
   useEffect(() => savePrefs({ minPass, pool, sort }), [minPass, pool, sort])
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(PAGE)
+  const wide = useWide()
   const [infoOpen, setInfoOpen] = useState(false)
   const [openTicker, setOpenTicker] = useHashTicker()
   const deferredQuery = useDeferredValue(query)
@@ -83,7 +97,7 @@ export default function App() {
   const poolRows = useMemo(() => filterRows(rows, { minPass: 0, pool, query: '' }), [rows, pool])
 
   const counts = useMemo<PassCounts>(() => {
-    const pc = candidates.map((r) => combinedVerdict(r).passCount)
+    const pc = candidates.map((r) => passCount(r))
     const atLeast = (k: number) => pc.filter((n) => n >= k).length
     return { 4: atLeast(4), 3: atLeast(3), 2: atLeast(2), 1: atLeast(1), 0: pc.length }
   }, [candidates])
@@ -94,6 +108,8 @@ export default function App() {
   )
 
   useEffect(() => setLimit(PAGE), [minPass, pool, sort, deferredQuery, rows])
+
+  const visible = useMemo(() => shown.slice(0, limit), [shown, limit])
 
   const sentinel = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -120,36 +136,36 @@ export default function App() {
 
   const looser = ([3, 2, 1, 0] as const).find((l) => l < minPass && counts[l] > 0)
 
-  return (
-    <div className="min-h-full">
-      <Header
-        generatedAt={load.status === 'ready' ? load.data.generated_at : undefined}
-        checking={checking}
-        lastChecked={lastChecked}
-        checkFailed={checkFailed}
-        onCheck={() => void check(true)}
-        onMethodology={() => setInfoOpen(true)}
-      />
+  const fresh = (
+    <Freshness
+      generatedAt={load.status === 'ready' ? load.data.generated_at : undefined}
+      checking={checking}
+      lastChecked={lastChecked}
+      checkFailed={checkFailed}
+      onCheck={() => void check(true)}
+    />
+  )
 
-      <main className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
+  return (
+    <div className="mx-auto max-w-[1400px] px-4 pt-[env(safe-area-inset-top)] sm:px-6">
+      <div className="status-strip" aria-hidden />
+      {/* Out of reach while a page is open over it */}
+      <div inert={!!openRow || infoOpen}>
+        <Header onMethodology={() => setInfoOpen(true)} />
+
+        <main className="pb-[calc(4rem+env(safe-area-inset-bottom))]">
         {load.status === 'error' ? (
-          <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-            <p className="text-rose-300">{m.loadFailed(load.message)}</p>
-            <button
-              type="button"
-              onClick={reload}
-              className="h-11 rounded-full bg-emerald-400 px-5 text-sm font-semibold text-emerald-950 hover:bg-emerald-300"
-            >
+          <div className="py-8">
+            {fresh}
+            <p className="mt-4">{m.loadFailed(load.message)}</p>
+            <button type="button" onClick={reload} className={`mt-4 ${BUTTON}`}>
               {m.tryAgain}
             </button>
           </div>
         ) : (
           <>
-            {load.status === 'ready' ? (
-              <Summary rows={poolRows} pool={pool} />
-            ) : (
-              <div className="skeleton mb-3 mt-4 h-6 max-w-sm rounded-lg bg-surface-1" />
-            )}
+            {load.status === 'ready' ? <Summary rows={poolRows} pool={pool} /> : <div className="mt-3 h-7 w-72 rounded-sm bg-fill" />}
+            {fresh}
 
             <FilterBar
               minPass={minPass}
@@ -165,49 +181,41 @@ export default function App() {
             />
 
             {load.status === 'loading' ? (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="mt-2 border-t border-line" aria-hidden>
                 {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="skeleton h-64 rounded-2xl bg-surface-1" />
+                  <div key={i} className="border-b border-line py-4">
+                    <div className="h-4 w-1/3 rounded-sm bg-fill" />
+                    <div className="mt-2.5 h-4 rounded-sm bg-fill" />
+                  </div>
                 ))}
               </div>
             ) : shown.length === 0 ? (
-              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
-                <p className="text-slate-300">{m.noMatch(query.trim())}</p>
-                {query.trim() ? (
-                  <button
-                    type="button"
-                    onClick={() => setQuery('')}
-                    className="h-11 rounded-full bg-white/[0.06] px-5 text-sm text-slate-100 ring-1 ring-inset ring-white/10 hover:bg-white/10"
-                  >
-                    {m.clearSearch}
-                  </button>
-                ) : null}
-                {looser !== undefined ? (
-                  <button
-                    type="button"
-                    onClick={() => setMinPass(looser)}
-                    className="h-11 rounded-full bg-white/[0.06] px-5 text-sm text-slate-100 ring-1 ring-inset ring-white/10 hover:bg-white/10"
-                  >
-                    {m.showLooser(looser, counts[looser])}
-                  </button>
-                ) : null}
+              <div className="border-t border-line py-12">
+                <p>{m.noMatch(query.trim())}</p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {query.trim() ? (
+                    <button type="button" onClick={() => setQuery('')} className={BUTTON}>
+                      {m.clearSearch}
+                    </button>
+                  ) : null}
+                  {looser !== undefined ? (
+                    <button type="button" onClick={() => setMinPass(looser)} className={BUTTON}>
+                      {m.showLooser(looser, counts[looser])}
+                    </button>
+                  ) : null}
+                </div>
               </div>
             ) : (
               <>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {shown.slice(0, limit).map((r) => (
-                    <StockCard key={r.Ticker} row={r} minPass={minPass} onOpen={setOpenTicker} />
-                  ))}
-                </div>
+                <StockList rows={visible} wide={wide} sort={sort} onSort={setSort} onOpen={setOpenTicker} />
                 {limit < shown.length ? <div ref={sentinel} className="h-px" aria-hidden /> : null}
-                <p className="mt-8 text-center text-xs text-slate-600">
-                  {m.footer(shown.length, counts[0])}
-                </p>
+                <p className="tnum mt-6 text-[13px] text-muted">{m.footer(shown.length, counts[0])}</p>
               </>
             )}
           </>
         )}
-      </main>
+        </main>
+      </div>
 
       {openRow ? <Scorecard row={openRow} alphaPicks={load.status === 'ready' ? load.data.alphaPicks : undefined} onClose={() => setOpenTicker(null)} /> : null}
       {infoOpen ? <MethodologyDialog onClose={() => setInfoOpen(false)} /> : null}

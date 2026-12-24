@@ -8,10 +8,10 @@ import zlib
 from pathlib import Path
 
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
-BG = (0x0B, 0x0D, 0x10)
-FG = (0x34, 0xD3, 0x99)
-# favicon.svg bars on a 32-unit canvas: (x, y, w, h), fully rounded ends.
-BARS = [(6, 8, 20, 3.8), (9.9, 14, 12.2, 3.8), (13.8, 20, 4.4, 3.8)]
+BG = (0x14, 0x14, 0x14)
+FG = (0xFF, 0xFF, 0xFF)
+# favicon.svg bars on a 32-unit canvas: (x, y, w, h).
+BARS = [(7, 9, 18, 3), (10.5, 14.5, 11, 3), (14, 20, 4, 3)]
 SS = 4
 
 
@@ -39,7 +39,7 @@ def render(size, *, corner, inset):
                     bg += 1
                     mu = 16 + (u - 16) / inset
                     mv = 16 + (v - 16) / inset
-                    if any(in_rrect(mu, mv, x, y, w, h, h / 2) for x, y, w, h in BARS):
+                    if any(x <= mu <= x + w and y <= mv <= y + h for x, y, w, h in BARS):
                         fg += 1
             n = SS * SS
             a = bg / n

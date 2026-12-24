@@ -1,13 +1,13 @@
-// Which cards are shown, and in what order. Pure; the card grid only renders.
+// Which stocks are shown, and in what order. Pure; the list only renders.
 
 import { INDEX_NAMES, type IndexName, type Row } from './types'
-import { azPegDisplay, combinedVerdict } from './score'
+import { azPegDisplay, passCount } from './score'
 import { sectorMatches } from './dataText'
 
 export interface Filter {
   minPass: number // screens passed at least (4 = all four), 0 = everything
   pool: IndexName | null // null = the whole merged universe
-  query: string // ticker or sector substring (English or Chinese sector name)
+  query: string // ticker, company or sector substring (English or Chinese sector name)
 }
 
 export function inPool(row: Row, pool: IndexName): boolean {
@@ -27,8 +27,8 @@ export function filterRows(rows: Row[], f: Filter): Row[] {
   return rows.filter((r) => {
     if (r.Error) return false
     if (f.pool && !inPool(r, f.pool)) return false
-    if (q && !r.Ticker.toUpperCase().includes(q) && !sectorMatches(r.Sector ?? '', q)) return false
-    return combinedVerdict(r).passCount >= f.minPass
+    if (q && !r.Ticker.toUpperCase().includes(q) && !(r.Name ?? '').toUpperCase().includes(q) && !sectorMatches(r.Sector ?? '', q)) return false
+    return passCount(r) >= f.minPass
   })
 }
 
@@ -49,7 +49,7 @@ function pegKey(v: number | null): Key {
 }
 
 export const SORTS = {
-  best: { dir: 'desc', keys: (r) => [combinedVerdict(r).passCount, n(r.azqato?.score)] },
+  best: { dir: 'desc', keys: (r) => [passCount(r), n(r.azqato?.score)] },
   azqato: { dir: 'desc', keys: (r) => [n(r.azqato?.score)] },
   overall: { dir: 'desc', keys: (r) => [n(r.OverallScore)] },
   analysts: { dir: 'desc', keys: (r) => [n(r.analysts?.score)] },

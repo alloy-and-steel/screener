@@ -101,7 +101,7 @@ The four screens (decoupled on purpose — disagreement is the signal):
   the score**: azqato's own site loads one pool at a time, so the same name can
   sit two tiers apart there. `run_screener` therefore also re-scores each curated pool (not Total US)
   as its own cross-section into `azqato.byIndex` (score + tier only) — for the
-  Scorecard's "rank inside each pool" panel and nothing else. The cards, the
+  Scorecard's "tier within each list" section and nothing else. The list, the
   tier, and the gate all read the merged cross-section; measured on the
   2026-08-20 dataset, Nasdaq-100 names move a mean 12.8 points (65% change
   tier) between the two, so never conflate them.
@@ -119,15 +119,24 @@ The four screens (decoupled on purpose — disagreement is the signal):
   5 -> verdict `None`. The frontend reads the boolean only. Research + test
   run: `docs/research/wealthmatica.md`.
 
-The UI is a card grid (no table); by default it shows names that clear **all
-4** (`DEFAULT_PREFS`); the filter offers all 4 / 3+ / 2+ / 1+ / any. Tapping a card opens its full
-scorecard (per-system verdicts + drivers, RSI gauge, 52-week-range bar) in a
-sheet addressed by the URL hash (`#AAPL`).
+The UI is a plain stock list: three-line rows under four sticky column names on
+phones, a sortable table from 1024px. By default it shows names that clear **all
+4** (`DEFAULT_PREFS`); the filter offers all 4 / 3+ / 2+ / 1+ / any. A row opens
+the stock's own page (each score is one line that expands to its working) in a
+panel addressed by the URL hash (`#AAPL`).
+
+**Look (owner's call, 2026-12-24: "clean and non AI")** — it replaced dark cards
+with pills, rings, gauges and blur; don't bring those back. Light or dark follows
+the device. Separate things with a hairline and space, never a box in a box.
+System fonts. Colour only where it means something: a price move or a
+gap to today's price, a failed check, a warning, a link (tokens in `index.css`). A pass is ink and anything
+else grey, not green and red. UI copy is short plain sentences without em dashes
+or `·` separators.
 
 **Overall (informational, not gated)** — a 4th, absolute 0-100 composite
 (`overall_score()` in `stock_screener.py`), ported from upstream's v2.0
-methodology expansion. Does NOT feed `combinedVerdict`/`passesAll` — shown as the ring on each card and a
-Scorecard panel only. Four renormalized-over-present pillars:
+methodology expansion. Does NOT feed `combinedVerdict`/`passesAll` — shown as a table column, a
+sort and a Scorecard line only. Four renormalized-over-present pillars:
 **Value 35%** (Lynch/Graham discount + FCF/earnings/shareholder yield +
 distance from 52w/5y low + DCF discount), **Quality 30%** (Graham
 DefensiveScore, debt/equity, current ratio, ROIC), **Growth 20%** (growth
@@ -238,8 +247,8 @@ directly -- Screen completion is the link.
 **double-prefixed** (`Graham_Graham_Status`, `Lynch_Lynch_Status`) because
 `process_ticker` does `row.update({f"Graham_{k}": v ...})` over an
 already-prefixed dict. The frontend reads those exact keys (`web/src/score.ts`,
-`format.tsx`, `filters.ts`, `StockCard.tsx`, `Scorecard.tsx`). Don't "fix" the prefix without updating the frontend in the same diff.
-Each row also carries `picks4` (`{"1"|"2"|"3"|"4": {at, price}}`, levels never
+`format.ts`, `filters.ts`, `StockList.tsx`, `Scorecard.tsx`). Don't "fix" the prefix without updating the frontend in the same diff.
+Each row also carries `Name` (Yahoo's company name; null when it has none), `picks4` (`{"1"|"2"|"3"|"4": {at, price}}`, levels never
 reached absent, null if never picked) merged in by `write_json` from the ledger,
 and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
 `analysts` (`{score, parts, rating, count, target, mean, low, high, upsidePct}`),
@@ -299,10 +308,11 @@ and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
   next cron run — mirrors `screen.yml`'s cron), `useDataset.ts` (load + half-
   hourly background check for newer `results.json`), `prefs.ts` (last pass floor / pool / sort, kept in
   `localStorage`; the query is not saved), `selection.ts` (picks per level /
-  move since; the card shows the levels at or above the pass floor, the
-  scorecard all four), `StockCard.tsx`, `FilterBar.tsx`, `Header.tsx` (freshness chip, language toggle), `Toasts.tsx` (new-version /
-  new-data prompts), `Scorecard.tsx` (incl. `OverallPanel`), `fairPrice.ts` (Lynch/Graham/DCF/analyst
-  fair prices beside today's, plus their median once 3+ have a value; the four stay visible — owner's call 2026-12-24), `analysts.ts` / `links.ts` (analyst score display, StockAnalysis link), `format.tsx`,
+  move since; the list shows the pick at the number of screens a stock clears
+  now, the scorecard all four), `StockList.tsx` (phone rows and the wide table),
+  `Panel.tsx` (the page over the list: scorecard and help), `FilterBar.tsx`, `Header.tsx` (title bar, freshness line), `Toasts.tsx` (new-version /
+  new-data prompts), `Scorecard.tsx`, `fairPrice.ts` (Lynch/Graham/DCF/analyst
+  fair prices on one scale with today's, plus their median once 3+ have a value; the four stay visible — owner's call 2026-12-24), `analysts.ts` / `links.ts` (analyst score display, StockAnalysis link), `format.ts`,
   `MethodologyDialog.tsx`, `App.tsx`, `i18n.tsx` (language: saved choice, else
   the browser's), `messages.tsx` (every UI string, `en` + `zh-TW`),
   `dataText.ts` (translates the English the backend writes into rows). Pure

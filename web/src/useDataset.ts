@@ -21,7 +21,7 @@ async function fetchDataset(): Promise<Dataset> {
 export function useDataset() {
   const [load, setLoad] = useState<LoadState>({ status: 'loading' })
   // A newer dataset found in the background. Held, not swapped in, so the
-  // grid never reshuffles under someone mid-read — they tap to load it.
+  // list never reshuffles under someone mid-read — they tap to load it.
   const [pending, setPending] = useState<Dataset | null>(null)
   const [checking, setChecking] = useState(false)
   const [lastChecked, setLastChecked] = useState<Date | null>(null)
@@ -52,7 +52,7 @@ export function useDataset() {
       setCheckFailed(false)
       if (isNewerDataset(current.current, next.generated_at) && (manual || next.generated_at !== dismissed.current)) setPending(next)
     } catch (e) {
-      // The loaded data stays (its real age is still on the chip); the
+      // The loaded data stays (its real age still shows); the
       // popover says the last check failed.
       console.warn('Background data check failed:', e)
       setCheckFailed(true)
