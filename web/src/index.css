@@ -1,116 +1,136 @@
 @import "tailwindcss";
 
-/* One plain sheet, light or dark with the device. Colour is kept for meaning:
-   up/down on a price move, a failed check, stale data, a link. Everything else
-   is ink, grey or a hairline. */
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --ink: #191919;
-  --muted: #666666;
-  --line: #e2e2e2;
-  --fill: #f4f4f4;
-  --link: #0b57c2;
-  --up: #0b7a3b;
-  --down: #c02b20;
-  --warn: #8a5a00;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141414;
-    --ink: #ececec;
-    --muted: #9b9b9b;
-    --line: #2e2e2e;
-    --fill: #1f1f1f;
-    --link: #86b4ff;
-    --up: #62c088;
-    --down: #f2857b;
-    --warn: #dba74a;
-  }
+/* The Latin file only: the package's own stylesheet would also precache the
+   extended and Vietnamese ones. Chinese falls through to the device's font. */
+@font-face {
+  font-family: "Archivo Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2-variations");
 }
 
-@theme inline {
-  --color-bg: var(--bg);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-fill: var(--fill);
-  --color-link: var(--link);
-  --color-up: var(--up);
-  --color-down: var(--down);
-  --color-warn: var(--warn);
+/* Dark cards on a darker page. Green is the working colour: a tile is bright
+   for a screen's best grade, deep for a pass and grey for a fail, so a card's
+   four tiles read as a pattern before any of them is read as a number. */
+@theme {
+  --color-bg: #0c0f13;
+  --color-card: #161b21;
+  --color-card-hover: #1b2128;
+  --color-raise: #212831;
+  --color-band: #5d6979;
+  --color-line: #2a323c;
+  --color-ink: #f1f3f1;
+  --color-muted: #97a1ae;
+  --color-link: #9fc3ff;
+  --color-strong: #62dd98;
+  --color-on-strong: #04231a;
+  --color-pass: #15422f;
+  --color-on-pass: #93ecba;
+  --color-up: #62dd98;
+  --color-down: #ff8b7b;
+  --color-warn: #f2bd62;
 }
 
 @layer base {
   html {
+    color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    scrollbar-color: #3a4450 transparent;
   }
 
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: "Archivo Variable", system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
     font-size: 15px;
     line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Figures line up from row to row. */
+  /* Figures line up from card to card. */
   .tnum {
     font-variant-numeric: tabular-nums lining-nums;
   }
 
-  :where(a, button, input, select, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--link);
+  /* Tickers are set wide, like the board they come from. */
+  .ticker {
+    font-stretch: 120%;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+
+  /* Four tiles across a phone: narrow letters, sized to the strip, keep
+     "Wealthmatica" and "+142%" whole. */
+  .tiles {
+    container-type: inline-size;
+  }
+  .tile-figure {
+    font-size: clamp(15px, 6.2cqi, var(--figure, 20px));
+    font-stretch: 76%;
+  }
+  .tile-word {
+    font-size: clamp(13px, 4.6cqi, 17px);
+    font-stretch: 76%;
+  }
+  .tile-name {
+    font-size: clamp(9.5px, 3.75cqi, var(--name, 12px));
+    font-stretch: 67%;
+    letter-spacing: 0.005em;
+  }
+
+  :where(a, button, input, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-link);
     outline-offset: 2px;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    filter: invert(0.7);
   }
 }
 
-/* An app installed before the light theme may still draw white status-bar text
-   over the page. This strip stays dark behind it; it has no height anywhere
-   else. */
-.status-strip {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 60;
-  height: env(safe-area-inset-top);
-  background: #141414;
-}
-
-/* Off-screen rows skip layout and paint until scrolled near. */
-.stock-row {
+/* Off-screen cards skip layout and paint until scrolled near. */
+.stock-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 92px;
+  contain-intrinsic-size: auto 190px;
 }
 
-summary {
-  list-style: none;
+.press {
+  transition: transform 0.12s ease-out, background-color 0.12s;
 }
-summary::-webkit-details-marker {
-  display: none;
-}
-summary .chevron {
-  transition: rotate 0.15s;
-}
-details[open] > summary .chevron {
-  rotate: 90deg;
+.press:active {
+  transform: scale(0.985);
 }
 
 @keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateX(16px);
+    transform: translateX(24px);
   }
 }
 .panel-in {
-  animation: panel-in 0.16s ease-out;
+  animation: panel-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.reveal {
+  animation: reveal 0.16s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .panel-in {
+  .panel-in,
+  .reveal {
     animation: none;
   }
-  summary .chevron {
+  .press,
+  .press:active {
     transition: none;
+    transform: none;
   }
 }

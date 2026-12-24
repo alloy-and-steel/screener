@@ -3,83 +3,99 @@ import type { AlphaPicksSummary, AnalystPart, Row } from './types'
 import { INDEX_NAMES } from './types'
 import Panel from './Panel'
 import { DASH, capB, compactUsd, num, pct, signTone, signedPct, usd } from './format'
-import { poolNames } from './filters'
-import { LEVELS, entryDate, pickAt, pickViews } from './selection'
+import { entryDate, pickAt, pickViews } from './selection'
 import { dataNote, sectorLabel } from './dataText'
 import { useI18n } from './i18n'
-import { MIN_FOR_MEDIAN, fairMedian, fairPrices, priceScale, type FairPrice } from './fairPrice'
+import { FairChart } from './FairPrice'
+import { OpenTiles } from './Tiles'
+import { screenTiles } from './screenTiles'
 import { analystRatingsUrl } from './links'
 import { ANALYST_PARTS, firmTargets, ratingName } from './analysts'
 import { emulatorStatus, factorGrades, heldView } from './quant'
 import { statusLabel } from './messages'
-import { TIER_LABEL, azNetCashMc, passCount, plainDetail, secondVerdict, verdicts, type Verdict } from './score'
+import { TIER_LABEL, azNetCashMc, passCount, secondVerdict, verdicts, type Verdict } from './score'
 
 function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <section className="mt-9">
-      <h2 className="text-[17px] font-semibold">{title}</h2>
-      {note ? <p className="mt-0.5 text-[13px] text-muted">{note}</p> : null}
-      <div className="mt-2">{children}</div>
+    <section className="mt-8">
+      <div className="mb-2.5 flex items-baseline justify-between gap-4">
+        <h2 className="text-[17px] font-semibold">{title}</h2>
+        {note ? <span className="text-[13px] text-muted">{note}</span> : null}
+      </div>
+      {children}
     </section>
   )
 }
 
 // A label, its value and, where there is one, how that value did.
-function Fact({ label, value, note, failed }: { label: ReactNode; value: ReactNode; note?: ReactNode; failed?: boolean }) {
+function Fact({ label, value, note }: { label: ReactNode; value: ReactNode; note?: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-3 py-1">
+    <div className="flex items-center gap-3 py-1.5 text-[14px]">
       <dt className="min-w-0 flex-1 text-muted">{label}</dt>
-      <dd className="tnum text-right">{value}</dd>
-      {note !== undefined ? <dd className={`tnum w-14 shrink-0 text-right ${failed ? 'text-down' : 'text-muted'}`}>{note}</dd> : null}
+      <dd className="tnum text-right font-medium">{value}</dd>
+      {note !== undefined ? <dd className="tnum min-w-14 shrink-0 text-right text-muted">{note}</dd> : null}
     </div>
   )
 }
 
-// One score: name, plain reading and result on a line that opens to its working.
-function Score({ name, line, warn, result, detail, strong, children }: { name: string; line: ReactNode; warn?: ReactNode; result: string; detail?: string | null; strong?: boolean; children?: ReactNode }) {
+// The result in words, at the head of an opened tile.
+function Reading({ result, line }: { result: ReactNode; line: ReactNode }) {
   return (
-    <details className="border-t border-line last:border-b">
-      <summary className="flex cursor-pointer items-center gap-3 py-3">
-        <span className="min-w-0 flex-1">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="font-medium">{name}</span>
-            <span className={`tnum shrink-0 ${strong ? 'font-semibold' : 'text-muted'}`}>
-              {result}
-              {detail ? <span className="font-normal text-muted"> {detail}</span> : null}
-            </span>
-          </span>
-          <span className="block text-[14px] text-muted">{line}</span>
-          {warn ? <span className="block text-[14px] text-warn">{warn}</span> : null}
-        </span>
-        <svg viewBox="0 0 6 10" className="chevron h-2.5 w-1.5 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-          <path d="m1 1 4 4-4 4" />
-        </svg>
-      </summary>
-      <div className="pb-5 pr-[18px] text-[14px]">{children}</div>
-    </details>
+    <div className="mb-2">
+      <h3 className="text-[17px] font-semibold leading-snug">{result}</h3>
+      <p className="text-[14px] text-muted">{line}</p>
+    </div>
   )
 }
 
-function ScreenScore({ v, row }: { v: Verdict; row: Row }) {
+// Full marks from the 78th percentile, none below the 22nd (azqato.py CLAMP_Q).
+const rankFill = (rank: number) => (rank >= 78 ? 'bg-up' : rank <= 22 ? 'bg-down' : 'bg-muted')
+
+function RankBar({ rank }: { rank: number | null }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span aria-hidden className="block h-1.5 w-10 overflow-hidden rounded-full bg-raise">
+        {rank !== null ? <span className={`block h-full rounded-full ${rankFill(rank)}`} style={{ width: `${rank}%` }} /> : null}
+      </span>
+      <span className="w-5 text-[12px]">{rank ?? DASH}</span>
+    </span>
+  )
+}
+
+function CheckMark({ ok }: { ok: boolean | null }) {
   const { m } = useI18n()
+  if (ok === null) return <span>{DASH}</span>
+  return (
+    <>
+      <span className="sr-only">{statusLabel(m, ok ? 'Pass' : 'Fail')}</span>
+      <svg viewBox="0 0 16 16" className={`ml-auto size-4 ${ok ? 'text-up' : 'text-down'}`} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={ok ? 'm3 8.5 3.5 3.5L13 4.5' : 'm4 4 8 8M12 4l-8 8'} />
+      </svg>
+    </>
+  )
+}
+
+function ScreenWorking({ v, row }: { v: Verdict; row: Row }) {
+  const { m, lang } = useI18n()
   const second = secondVerdict(v.system, row, m)
   const az = v.system === 'Azqato' ? row.azqato : undefined
+  const unvalued = second && row.Valuation_Input_Warning
   // The model is relative, so the same stock ranks differently in each index.
   // The tier above, against every screened stock, is the one that counts.
   const pools = INDEX_NAMES.filter((name) => az?.byIndex?.[name]?.score != null)
   return (
-    <Score name={v.system} line={v.tagline} result={v.label} detail={plainDetail(v)} strong={v.pass}>
-      <p className="mb-2 text-muted">{v.question}</p>
-      {az ? <p className="mb-1 text-right text-[12px] text-muted">{m.percentileOf}</p> : null}
+    <>
+      <Reading result={v.detail ? `${v.label} ${v.detail}` : v.label} line={unvalued ? m.valuationNA(dataNote(row.Valuation_Input_Warning!, lang)) : v.tagline} />
       <dl>
         {v.drivers.map((d) => (
-          <Fact key={d.label} {...d} />
+          <Fact key={d.label} label={d.label} value={d.value} note={d.rank !== undefined ? <RankBar rank={d.rank} /> : d.ok !== undefined ? <CheckMark ok={d.ok} /> : undefined} />
         ))}
         {second ? <Fact label={second.name} value={second.label} /> : null}
       </dl>
+      {az && v.drivers.length ? <p className="mt-1 text-right text-[12px] text-muted">{m.percentileOf}</p> : null}
       {pools.length ? (
         <>
-          <h3 className="mb-1 mt-4 font-medium">{m.tierInPools}</h3>
+          <h4 className="mt-3 text-[14px] font-semibold">{m.tierInPools}</h4>
           <dl>
             {pools.map((name) => {
               const p = az!.byIndex![name]!
@@ -88,93 +104,37 @@ function ScreenScore({ v, row }: { v: Verdict; row: Row }) {
           </dl>
         </>
       ) : null}
-    </Score>
+    </>
   )
 }
 
-// What each method says the stock is worth, drawn on one scale with today's
-// price through all of them, then their median. The four stay visible beside it:
-// their spread is a signal.
-function FairPriceSection({ row }: { row: Row }) {
-  const { m } = useI18n()
-  const all = fairPrices(row)
-  const med = fairMedian(row)
-  const at = priceScale(all, row.Price)
-  const today = typeof row.Price === 'number' ? at(row.Price) : null
-  const ranged = all.filter((f): f is FairPrice & { range: { low: number; high: number } } => f.range !== null)
-  const rows = [
-    ...all.map((f) => ({ ...f, name: m.fairMethod[f.method], total: false })),
-    { ...med, range: null, name: m.fairMedian, total: true },
-  ]
-  const cols = 'grid grid-cols-[4.75rem_1fr_7.75rem] items-center gap-x-3 sm:grid-cols-[6rem_1fr_11rem]'
-  return (
-    <Section title={m.fairPrice}>
-      <div className={`${cols} text-[13px] text-muted`} aria-hidden>
-        <span className="col-start-2 h-5">
-          {today !== null ? (
-            <span className="tnum block w-fit whitespace-nowrap" style={{ marginLeft: `${today}%`, transform: `translateX(-${today}%)` }}>
-              {m.todayPrice} {usd(row.Price)}
-            </span>
-          ) : null}
-        </span>
-      </div>
-      <dl>
-        {rows.map((f) => (
-          <div key={f.name} className={`${cols} h-10 ${f.total ? 'font-semibold' : ''}`}>
-            <dt>{f.name}</dt>
-            <dd className="relative h-full" aria-hidden>
-              <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
-              {today !== null ? <span className="absolute inset-y-0 w-px bg-muted" style={{ left: `${today}%` }} /> : null}
-              {f.range ? <span className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-muted" style={{ left: `${at(f.range.low)}%`, right: `${100 - at(f.range.high)}%` }} /> : null}
-              {f.value !== null ? <span className={`absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 ring-2 ring-bg ${f.total ? 'rotate-45 bg-ink' : 'rounded-full bg-ink'}`} style={{ left: `${at(f.value)}%` }} /> : null}
-            </dd>
-            <dd className="tnum text-right leading-tight sm:flex sm:justify-end sm:gap-3">
-              <span className="block">{usd(f.value)}</span>
-              {f.vsPrice !== null ? <span className={`block text-[13px] sm:w-16 sm:text-[15px] ${signTone(f.vsPrice)}`}>{signedPct(f.vsPrice, 0)}</span> : null}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-2 text-[13px] text-muted">
-        {[m.fairVsToday, med.value === null ? m.fairMedianNeeds(MIN_FOR_MEDIAN) : null, ...ranged.map((f) => m.rangeOf[f.method]?.(usd(f.range.low), usd(f.range.high)))].filter(Boolean).join(m.space)}
-      </p>
-    </Section>
-  )
-}
-
-// Every level is listed, so one it has never reached reads as such.
+// The first run at each level it has reached, and the move since.
 function PicksSection({ row }: { row: Row }) {
   const { m, lang } = useI18n()
   const picks = pickViews(row, new Date(), lang)
   if (!picks.length) return null
-  const now = passCount(row)
   return (
-    <Section title={m.firstPicked} note={m.firstPickedNote}>
-      <dl>
-        {LEVELS.map((level) => {
-          const e = picks.find((p) => p.level === level)
-          return (
-            <div key={level} className="grid grid-cols-[1fr_auto_4.5rem] items-baseline gap-3 py-1">
-              <dt className={level === now ? 'font-medium' : 'text-muted'}>
-                {m.levelLabel(level)}
-                {level === now ? m.now : ''}
-              </dt>
-              <dd className="tnum text-right">{e ? <>{e.date}{m.comma}{usd(e.price)}</> : <span className="text-muted">{m.never}</span>}</dd>
-              <dd className={`tnum text-right ${signTone(e?.change)}`}>{e ? signedPct(e.change, 1) : null}</dd>
-            </div>
-          )
-        })}
+    <Section title={m.firstPicked}>
+      <dl className="rounded-[10px] bg-card px-4 py-2.5">
+        {picks.map((p) => (
+          <div key={p.level} className="tnum grid grid-cols-[1fr_auto_auto_3.75rem] items-baseline gap-3 py-1.5 text-[14px]">
+            <dt className="text-muted">{m.levelLabel(p.level)}</dt>
+            <dd className="text-muted">{p.date}</dd>
+            <dd className="font-medium">{usd(p.price)}</dd>
+            <dd className={`text-right font-medium ${signTone(p.change, 1)}`}>{signedPct(p.change, 1)}</dd>
+          </div>
+        ))}
       </dl>
     </Section>
   )
 }
 
-function OverallScore({ row }: { row: Row }) {
+function OverallWorking({ row }: { row: Row }) {
   const { m, lang } = useI18n()
   const s = row.scores
-  if (row.OverallScore == null && !s) return null
   return (
-    <Score name={m.overall} line={m.overallSub} warn={row.Trap_Reasons ? m.researchFlags(dataNote(row.Trap_Reasons, lang)) : undefined} result={num(row.OverallScore, 0)}>
+    <>
+      <Reading result={`${m.overall} ${num(row.OverallScore, 0)}`} line={m.overallSub} />
       <dl>
         {(['value', 'quality', 'growth', 'safety'] as const).map((k) => (
           <Fact key={k} label={m.pillars[k]} value={num(s?.[k], 0)} />
@@ -186,16 +146,16 @@ function OverallScore({ row }: { row: Row }) {
         <Fact label={m.dcfMethod} value={row.DCF_Method ? dataNote(row.DCF_Method, lang) : DASH} />
       </dl>
       {row.DCF_Data_Warning ? (
-        <p className="mt-2 text-muted">
+        <p className="mt-2 text-[13px] text-muted">
           {m.dcfNote}
           {dataNote(row.DCF_Data_Warning, lang)}
         </p>
       ) : null}
-    </Score>
+    </>
   )
 }
 
-function AnalystScore({ row }: { row: Row }) {
+function AnalystWorking({ row }: { row: Row }) {
   const { m } = useI18n()
   const a = row.analysts
   const name = ratingName(a?.rating)
@@ -206,11 +166,8 @@ function AnalystScore({ row }: { row: Row }) {
     agreement: a?.low != null && a.high != null ? m.analystSpread(usd(a.low), usd(a.high)) : DASH,
   }
   return (
-    <Score
-      name={m.analystScore}
-      line={scored ? m.analystSub(a.count, usd(a.target), signedPct(a.upsidePct)) : m.analystNoScore}
-      result={scored ? String(a.score) : DASH}
-    >
+    <>
+      <Reading result={`${m.analystScore} ${scored ? a.score : DASH}`} line={scored ? m.analystSub(a.count, usd(a.target), signedPct(a.upsidePct)) : m.analystNoScore} />
       {a ? (
         <dl>
           {firmTargets(row).map((t) => (
@@ -230,15 +187,15 @@ function AnalystScore({ row }: { row: Row }) {
           ))}
         </dl>
       ) : null}
-      <a href={analystRatingsUrl(row.Ticker)} target="_blank" rel="noopener noreferrer" className="mt-1 flex min-h-11 w-fit items-center text-link">
+      <a href={analystRatingsUrl(row.Ticker)} target="_blank" rel="noopener noreferrer" className="mt-1 flex -mb-2 min-h-11 w-fit items-center text-[14px] font-medium text-link">
         {m.analystLink}
       </a>
-    </Score>
+    </>
   )
 }
 
 // SA-style rating (saquant.py) and the Alpha Picks emulator (alphapicks.py).
-function QuantScore({ row, summary }: { row: Row; summary?: AlphaPicksSummary }) {
+function QuantWorking({ row, summary }: { row: Row; summary?: AlphaPicksSummary }) {
   const { m, lang } = useI18n()
   const q = row.saQuant
   if (!q) return null
@@ -248,26 +205,27 @@ function QuantScore({ row, summary }: { row: Row; summary?: AlphaPicksSummary })
   const held = heldView(row)
   const st = emulatorStatus(summary)
   return (
-    <Score name={m.quant} line={q.rating ? m.quantSub : m.quantNotRated} result={q.rating ? statusLabel(m, q.rating) : DASH}>
+    <>
+      <Reading result={q.rating ? statusLabel(m, q.rating) : DASH} line={q.rating ? m.quantSub : m.quantNotRated} />
       <dl>
         {factorGrades(row).map(({ factor, grade }) => (
           <Fact key={factor} label={m.quantFactor[factor]} value={grade ?? DASH} />
         ))}
         {q.rating ? <Fact label={m.quantScore} value={num(q.score, 0)} /> : null}
       </dl>
-      <div className="mt-2 space-y-2 text-muted">
+      <div className="mt-2 space-y-2 text-[13px] text-muted empty:hidden">
         {q.capped && q.rating ? <p>{m.quantCapped}</p> : null}
         {streak ? <p>{m.quantStreak(statusLabel(m, streak.rating), streak.businessDays, day(streak.since))}</p> : null}
         {held ? (
           <p className="tnum text-ink">
-            {m.quantHeld(day(held.at))}{m.comma}{usd(held.price)} <span className={signTone(held.change)}>{signedPct(held.change, 1)}</span>
+            {m.quantHeld(day(held.at))}{m.comma}{usd(held.price)} <span className={signTone(held.change, 1)}>{signedPct(held.change, 1)}</span>
           </p>
         ) : null}
       </div>
       {st.kind !== 'absent' ? (
         <>
-          <h3 className="mb-1 mt-4 font-medium">{m.quantEmulator}</h3>
-          <p className="text-muted">
+          <h4 className="mt-3 text-[14px] font-semibold">{m.quantEmulator}</h4>
+          <p className="mt-0.5 text-[13px] text-muted">
             {st.kind === 'waiting'
               ? m.quantWaiting(st.firstEligibleOn ? day(st.firstEligibleOn) : null, st.streaks, st.streakDays)
               : m.quantRunning(st.picks, st.open, signedPct(st.returnPct, 1), signedPct(st.spyReturnPct, 1))}
@@ -276,7 +234,39 @@ function QuantScore({ row, summary }: { row: Row; summary?: AlphaPicksSummary })
           </p>
         </>
       ) : null}
-    </Score>
+    </>
+  )
+}
+
+// The three scores that gate nothing. Closed until asked for.
+function OtherScores({ row, summary }: { row: Row; summary?: AlphaPicksSummary }) {
+  const { m } = useI18n()
+  const q = row.saQuant
+  return (
+    <Section title={m.otherScores} note={m.otherScoresNote}>
+      <OpenTiles
+        tiles={[
+          { id: 'overall', name: m.stat.overall, figure: num(row.OverallScore, 0), meter: row.OverallScore ?? null, working: <OverallWorking row={row} /> },
+          { id: 'analysts', name: m.stat.analysts, figure: num(row.analysts?.score, 0), meter: row.analysts?.score ?? null, working: <AnalystWorking row={row} /> },
+          { id: 'quant', name: m.quant, figure: q?.rating ? statusLabel(m, q.rating) : DASH, meter: q?.rating ? q.score : null, working: <QuantWorking row={row} summary={summary} /> },
+        ]}
+      />
+    </Section>
+  )
+}
+
+// A 0-100 reading on its own scale, with the band that counts as ordinary.
+function Gauge({ label, value, band }: { label: string; value: number | null | undefined; band?: [number, number] }) {
+  return (
+    <div className="flex items-center gap-3 py-1.5 text-[14px]">
+      <dt className="w-24 shrink-0 text-muted">{label}</dt>
+      <dd aria-hidden className="relative h-3 flex-1">
+        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-raise" />
+        {band ? <span className="absolute top-1/2 h-1.5 -translate-y-1/2 bg-band" style={{ left: `${band[0]}%`, right: `${100 - band[1]}%` }} /> : null}
+        {value != null ? <span className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-card" style={{ left: `${Math.min(100, Math.max(0, value))}%` }} /> : null}
+      </dd>
+      <dd className="tnum w-9 text-right font-medium">{num(value, 0)}</dd>
+    </div>
   )
 }
 
@@ -291,20 +281,27 @@ function FundamentalsSection({ row }: { row: Row }) {
     [m.fund.peFwd, num(az?.peFwd)],
     [m.fund.pb, num(row.PB_Ratio)],
     [m.fund.divYield, pct(row.DivYield_Pct)],
+    [m.fund.lynchScore, num(row.Lynch_Lynch_Score)],
     [m.fund.cash, compactUsd(az?.cash, lang)],
     [m.fund.debt, compactUsd(az?.debt, lang)],
     [m.fund.netCashCap, az ? pct(azNetCashMc(az)) : DASH],
-    [m.fund.lynchScore, num(row.Lynch_Lynch_Score)],
-    [m.fund.pos52w, num(az?.pos_52w_pct, 0)],
-    [m.fund.rsi, num(az?.rsi, 0)],
   ]
   return (
     <Section title={m.fundamentals}>
-      <dl>
-        {facts.map(([label, value]) => (
-          <Fact key={label} label={label} value={value} />
-        ))}
-      </dl>
+      <div className="rounded-[10px] bg-card px-4 py-3">
+        <dl>
+          <Gauge label={m.fund.pos52w} value={az?.pos_52w_pct} />
+          <Gauge label={m.fund.rsi} value={az?.rsi} band={[30, 70]} />
+        </dl>
+        <dl className="mt-3 grid grid-cols-3 gap-x-3 gap-y-4">
+          {facts.map(([label, value]) => (
+            <div key={label} className="flex min-w-0 flex-col-reverse">
+              <dt className="text-[12px] leading-tight text-muted">{label}</dt>
+              <dd className="tnum text-[17px] font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </Section>
   )
 }
@@ -313,50 +310,46 @@ export default function Scorecard({ row, alphaPicks, onClose }: { row: Row; alph
   const { m, lang } = useI18n()
   const passed = passCount(row)
   const pick = pickAt(row, passed, new Date(), lang)
+  const vs = verdicts(row, m)
   const finviz = (
-    <a href={`https://finviz.com/quote.ashx?t=${row.Ticker}`} target="_blank" rel="noopener noreferrer" className="-mr-2 flex h-12 items-center px-2 text-link">
+    <a href={`https://finviz.com/quote.ashx?t=${row.Ticker}`} target="_blank" rel="noopener noreferrer" className="-mr-2 flex h-12 items-center px-2 font-medium text-muted hover:text-ink">
       {m.openFinviz}
     </a>
   )
   return (
     <Panel key={row.Ticker} label={m.scorecardAria(row.Ticker)} action={finviz} onClose={onClose}>
       <header>
-        <div className="flex items-baseline justify-between gap-4 text-[26px] font-semibold leading-tight">
-          <h1>{row.Ticker}</h1>
-          {row.Error ? null : <span className="tnum font-normal">{usd(row.Price)}</span>}
+        <div className="flex items-baseline justify-between gap-4 leading-tight">
+          <h1 className="ticker text-[34px]">{row.Ticker}</h1>
+          {row.Error ? null : <span className="tnum text-[28px] font-medium">{usd(row.Price)}</span>}
         </div>
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="mt-0.5 flex items-baseline justify-between gap-4">
           <span className="min-w-0">{row.Name}</span>
           {pick?.change != null ? (
             <span className="tnum shrink-0 text-[14px] text-muted">
-              {m.picked(pick.date)} <span className={signTone(pick.change)}>{signedPct(pick.change, 1)}</span>
+              {m.since(pick.date)} <span className={`ml-0.5 font-semibold ${signTone(pick.change, 1)}`}>{signedPct(pick.change, 1)}</span>
             </span>
           ) : null}
         </div>
-        <p className="mt-1 text-[14px] text-muted">
-          {[row.Sector ? sectorLabel(row.Sector, lang) : null, row.Error ? null : m.capLine(capB(row.MarketCap_B, lang)), ...poolNames(row).map((n) => m.poolLabel[n])]
-            .filter(Boolean)
-            .join(m.comma)}
+        <p className="text-[14px] text-muted">
+          {[row.Sector ? sectorLabel(row.Sector, lang) : null, row.Error ? null : capB(row.MarketCap_B, lang)].filter(Boolean).join(m.comma)}
         </p>
+        {row.Trap_Reasons ? <p className="text-[14px] text-warn">{m.researchFlags(dataNote(row.Trap_Reasons, lang))}</p> : null}
       </header>
 
       {row.Error ? (
-        <p className="mt-9">{m.noScores(row.Ticker, dataNote(String(row.Error), lang))}</p>
+        <p className="mt-8">{m.noScores(row.Ticker, dataNote(String(row.Error), lang))}</p>
       ) : (
         <>
-          <Section title={m.passSummary(passed)} note={row.Valuation_Input_Warning ? m.valuationNA(dataNote(row.Valuation_Input_Warning, lang)) : undefined}>
-            {verdicts(row, m).map((v) => (
-              <ScreenScore key={v.system} v={v} row={row} />
-            ))}
+          <Section title={m.passSummary(passed)} note={m.tapHint}>
+            <OpenTiles tiles={screenTiles(vs, m).map((t, i) => ({ ...t, working: <ScreenWorking v={vs[i]} row={row} /> }))} />
           </Section>
-          <FairPriceSection row={row} />
-          <PicksSection row={row} />
-          <Section title={m.otherScores} note={m.otherScoresNote}>
-            <OverallScore row={row} />
-            <AnalystScore row={row} />
-            <QuantScore row={row} summary={alphaPicks} />
+          <Section title={m.fairPrice}>
+            <FairChart row={row} />
           </Section>
+          <OtherScores row={row} summary={alphaPicks} />
           <FundamentalsSection row={row} />
+          <PicksSection row={row} />
         </>
       )}
     </Panel>

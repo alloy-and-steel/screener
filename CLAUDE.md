@@ -119,24 +119,30 @@ The four screens (decoupled on purpose — disagreement is the signal):
   5 -> verdict `None`. The frontend reads the boolean only. Research + test
   run: `docs/research/wealthmatica.md`.
 
-The UI is a plain stock list: three-line rows under four sticky column names on
-phones, a sortable table from 1024px. By default it shows names that clear **all
-4** (`DEFAULT_PREFS`); the filter offers all 4 / 3+ / 2+ / 1+ / any. A row opens
-the stock's own page (each score is one line that expands to its working) in a
-panel addressed by the URL hash (`#AAPL`).
+The UI is a grid of stock cards. By default it shows names that clear **all
+4** (`DEFAULT_PREFS`); the pass counts at the top are the headline and the
+filter (all 4 / 3+ / 2+ / 1+ / any). A card opens the stock's own page in a panel
+addressed by the URL hash (`#AAPL`), where tapping a tile opens that score's working.
 
-**Look (owner's call, 2026-12-24: "clean and non AI")** — it replaced dark cards
-with pills, rings, gauges and blur; don't bring those back. Light or dark follows
-the device. Separate things with a hairline and space, never a box in a box.
-System fonts. Colour only where it means something: a price move or a
-gap to today's price, a failed check, a warning, a link (tokens in `index.css`). A pass is ink and anything
-else grey, not green and red. UI copy is short plain sentences without em dashes
-or `·` separators.
+**Look (owner's call, 2026-12-24)** — dark cards, always dark. The owner rejected
+both the earlier cards (pills, rings and six labelled stats on each) and a plain
+white list ("so ugly": too plain, too much text, stock page too long). So:
+- **Figures and colour carry the result, not words.** Each screen is one tile
+  with one figure: bright green = best grade, deep green = pass, grey = not a
+  pass (`strength` in `score.ts`). Grades in words live on the stock page.
+- **A card holds four things**: name and price, move since picked (or the figure
+  sorted by), the tiles, the fair-price strip. A new figure goes on the stock page.
+- **The stock page stays short**: working sits behind its tile, closed at first, one
+  open per strip. Warnings (`Trap_Reasons`) stay in view, never behind a tile.
+- Green and red otherwise mean above or below today's price or, in a tile's
+  working, a good or bad mark. Tokens are in
+  `index.css`. Type is Archivo, self-hosted for its width axis: tickers wide, tiles narrow.
+- UI copy is short plain sentences without em dashes or `·` separators.
 
 **Overall (informational, not gated)** — a 4th, absolute 0-100 composite
 (`overall_score()` in `stock_screener.py`), ported from upstream's v2.0
-methodology expansion. Does NOT feed `combinedVerdict`/`passesAll` — shown as a table column, a
-sort and a Scorecard line only. Four renormalized-over-present pillars:
+methodology expansion. Does NOT feed `combinedVerdict`/`passesAll` — shown as a
+sort and on the stock page only. Four renormalized-over-present pillars:
 **Value 35%** (Lynch/Graham discount + FCF/earnings/shareholder yield +
 distance from 52w/5y low + DCF discount), **Quality 30%** (Graham
 DefensiveScore, debt/equity, current ratio, ROIC), **Growth 20%** (growth
@@ -247,7 +253,7 @@ directly -- Screen completion is the link.
 **double-prefixed** (`Graham_Graham_Status`, `Lynch_Lynch_Status`) because
 `process_ticker` does `row.update({f"Graham_{k}": v ...})` over an
 already-prefixed dict. The frontend reads those exact keys (`web/src/score.ts`,
-`format.ts`, `filters.ts`, `StockList.tsx`, `Scorecard.tsx`). Don't "fix" the prefix without updating the frontend in the same diff.
+`format.ts`, `filters.ts`, `StockCard.tsx`, `Scorecard.tsx`). Don't "fix" the prefix without updating the frontend in the same diff.
 Each row also carries `Name` (Yahoo's company name; null when it has none), `picks4` (`{"1"|"2"|"3"|"4": {at, price}}`, levels never
 reached absent, null if never picked) merged in by `write_json` from the ledger,
 and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
@@ -309,7 +315,8 @@ and `wealthmatica` (`{checks: {key: {value, pass}}, passed, applicable, pass}`),
   hourly background check for newer `results.json`), `prefs.ts` (last pass floor / pool / sort, kept in
   `localStorage`; the query is not saved), `selection.ts` (picks per level /
   move since; the list shows the pick at the number of screens a stock clears
-  now, the scorecard all four), `StockList.tsx` (phone rows and the wide table),
+  now, the scorecard all four), `StockCard.tsx` (a card in the list), `Tiles.tsx` (the strip of score
+  tiles, plain or opening), `screenTiles.ts` (verdicts to tiles), `FairPrice.tsx` (strip and chart),
   `Panel.tsx` (the page over the list: scorecard and help), `FilterBar.tsx`, `Header.tsx` (title bar, freshness line), `Toasts.tsx` (new-version /
   new-data prompts), `Scorecard.tsx`, `fairPrice.ts` (Lynch/Graham/DCF/analyst
   fair prices on one scale with today's, plus their median once 3+ have a value; the four stay visible — owner's call 2026-12-24), `analysts.ts` / `links.ts` (analyst score display, StockAnalysis link), `format.ts`,
