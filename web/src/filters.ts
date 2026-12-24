@@ -1,6 +1,6 @@
 // Which stocks are shown, and in what order. Pure; the list only renders.
 
-import { INDEX_NAMES, type IndexName, type Row } from './types'
+import type { IndexName, Row } from './types'
 import { azPegDisplay, passCount } from './score'
 import { sectorMatches } from './dataText'
 
@@ -12,14 +12,6 @@ export interface Filter {
 
 export function inPool(row: Row, pool: IndexName): boolean {
   return typeof row.Indexes === 'string' && row.Indexes.split(',').some((s) => s.trim() === pool)
-}
-
-// The pools a stock belongs to, for display. Nearly every name is in Total US,
-// so it is named only when it is the one pool that brought the stock in.
-export function poolNames(row: Row): IndexName[] {
-  const pools = INDEX_NAMES.filter((n) => inPool(row, n))
-  const curated = pools.filter((n) => n !== 'TotalUS')
-  return curated.length ? curated : pools
 }
 
 export function filterRows(rows: Row[], f: Filter): Row[] {

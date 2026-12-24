@@ -10,7 +10,7 @@ function Toast({ children, onDismiss }: { children: React.ReactNode; onDismiss?:
   return (
     <div
       role="status"
-      className="pointer-events-auto flex w-full max-w-md items-center rounded-md bg-ink pl-4 text-[14px] text-bg shadow-lg"
+      className="pointer-events-auto flex w-full max-w-md items-center rounded-[10px] bg-ink pl-4 text-[14px] text-bg shadow-lg"
     >
       <div className="min-w-0 flex-1">{children}</div>
       {onDismiss ? (

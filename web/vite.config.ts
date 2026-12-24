@@ -25,8 +25,8 @@ export default defineConfig({
         name: 'Screener3000',
         short_name: 'Screener',
         description: 'Four independent stock screens (Azqato, Lynch, Graham, Wealthmatica) over the S&P 500, Dow, Nasdaq-100 and more.',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
+        theme_color: '#0c0f13',
+        background_color: '#0c0f13',
         display: 'standalone',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
@@ -38,7 +38,7 @@ export default defineConfig({
         // The dataset is NOT precached: it changes every weekday without the
         // app changing. Network-first keeps it current online and serves the
         // last copy offline; useDataset.ts polls it to offer fresh data.
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.endsWith('/data/results.json'),

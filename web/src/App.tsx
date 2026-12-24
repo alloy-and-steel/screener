@@ -1,7 +1,7 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import Header, { Freshness } from './Header'
 import FilterBar, { type PassCounts } from './FilterBar'
-import StockList from './StockList'
+import StockCard from './StockCard'
 import Scorecard from './Scorecard'
 import MethodologyDialog from './MethodologyDialog'
 import Toasts from './Toasts'
@@ -10,13 +10,14 @@ import { passCount, passesAll } from './score'
 import { useDataset } from './useDataset'
 import { loadPrefs, savePrefs } from './prefs'
 import { useI18n } from './i18n'
-import type { IndexName, Row } from './types'
+import type { IndexName } from './types'
 
 // Rows render in pages as the list is scrolled — ~2,000 at once is a
 // noticeable stall on a phone, and nobody reads past the first screenful.
 const PAGE = 48
 
-const BUTTON = 'h-11 rounded-md border border-line px-4 hover:bg-fill'
+const BUTTON = 'press h-11 cursor-pointer rounded-[10px] bg-raise px-5 font-medium'
+const GRID = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
 
 // The open scorecard lives in the URL hash (#AAPL), so it is linkable and the
 // phone's back gesture closes it.
@@ -50,29 +51,6 @@ function useHashTicker(): [string | null, (t: string | null) => void] {
   return [ticker, set]
 }
 
-// The table needs about 1,000px; narrower screens get the three-line rows.
-const WIDE = '(min-width: 64rem)'
-function useWide(): boolean {
-  return useSyncExternalStore(
-    (changed) => {
-      const q = window.matchMedia(WIDE)
-      q.addEventListener('change', changed)
-      return () => q.removeEventListener('change', changed)
-    },
-    () => window.matchMedia(WIDE).matches,
-  )
-}
-
-function Summary({ rows, pool }: { rows: Row[]; pool: IndexName | null }) {
-  const { m } = useI18n()
-  const all = useMemo(() => rows.filter(passesAll).length, [rows])
-  return (
-    <h1 className="tnum mt-3 text-balance text-[22px] font-semibold leading-tight sm:text-[26px]">
-      {m.summary(all.toLocaleString('en-US'), rows.length.toLocaleString('en-US'), pool ? m.poolLabel[pool] : null)}
-    </h1>
-  )
-}
-
 export default function App() {
   const { load, reload, pending, applyPending, dismissPending, check, checking, lastChecked, checkFailed } = useDataset()
   const { m } = useI18n()
@@ -84,7 +62,6 @@ export default function App() {
   useEffect(() => savePrefs({ minPass, pool, sort }), [minPass, pool, sort])
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(PAGE)
-  const wide = useWide()
   const [infoOpen, setInfoOpen] = useState(false)
   const [openTicker, setOpenTicker] = useHashTicker()
   const deferredQuery = useDeferredValue(query)
@@ -94,7 +71,11 @@ export default function App() {
   // Everything the pass filter chooses between: pool + search applied, pass
   // floor not — so each segment's count is what tapping it would show.
   const candidates = useMemo(() => filterRows(rows, { minPass: 0, pool, query: deferredQuery }), [rows, pool, deferredQuery])
-  const poolRows = useMemo(() => filterRows(rows, { minPass: 0, pool, query: '' }), [rows, pool])
+  // Whatever is being searched for, the page is titled by the whole list.
+  const title = useMemo(() => {
+    const inPool = filterRows(rows, { minPass: 0, pool, query: '' })
+    return m.summary(inPool.filter(passesAll).length.toLocaleString('en-US'), inPool.length.toLocaleString('en-US'), pool ? m.poolLabel[pool] : null)
+  }, [rows, pool, m])
 
   const counts = useMemo<PassCounts>(() => {
     const pc = candidates.map((r) => passCount(r))
@@ -108,8 +89,6 @@ export default function App() {
   )
 
   useEffect(() => setLimit(PAGE), [minPass, pool, sort, deferredQuery, rows])
-
-  const visible = useMemo(() => shown.slice(0, limit), [shown, limit])
 
   const sentinel = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -147,11 +126,10 @@ export default function App() {
   )
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 pt-[env(safe-area-inset-top)] sm:px-6">
-      <div className="status-strip" aria-hidden />
+    <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
       {/* Out of reach while a page is open over it */}
       <div inert={!!openRow || infoOpen}>
-        <Header onMethodology={() => setInfoOpen(true)} />
+        <Header query={query} onQuery={setQuery} onSubmit={onSubmit} onMethodology={() => setInfoOpen(true)} />
 
         <main className="pb-[calc(4rem+env(safe-area-inset-bottom))]">
         {load.status === 'error' ? (
@@ -164,33 +142,26 @@ export default function App() {
           </div>
         ) : (
           <>
-            {load.status === 'ready' ? <Summary rows={poolRows} pool={pool} /> : <div className="mt-3 h-7 w-72 rounded-sm bg-fill" />}
-            {fresh}
-
+            {load.status === 'ready' ? <h1 className="sr-only">{title}</h1> : null}
             <FilterBar
               minPass={minPass}
               onMinPass={setMinPass}
-              counts={counts}
+              counts={load.status === 'ready' ? counts : null}
               pool={pool}
               onPool={setPool}
               sort={sort}
               onSort={setSort}
-              query={query}
-              onQuery={setQuery}
-              onSubmit={onSubmit}
+              fresh={load.status === 'ready' ? fresh : <span className="h-11" />}
             />
 
             {load.status === 'loading' ? (
-              <div className="mt-2 border-t border-line" aria-hidden>
+              <div className={GRID} aria-hidden>
                 {Array.from({ length: 8 }).map((_, i) => (
-                  <div key={i} className="border-b border-line py-4">
-                    <div className="h-4 w-1/3 rounded-sm bg-fill" />
-                    <div className="mt-2.5 h-4 rounded-sm bg-fill" />
-                  </div>
+                  <div key={i} className="h-[190px] rounded-2xl bg-card" />
                 ))}
               </div>
             ) : shown.length === 0 ? (
-              <div className="border-t border-line py-12">
+              <div className="py-12">
                 <p>{m.noMatch(query.trim())}</p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {query.trim() ? (
@@ -207,7 +178,11 @@ export default function App() {
               </div>
             ) : (
               <>
-                <StockList rows={visible} wide={wide} sort={sort} onSort={setSort} onOpen={setOpenTicker} />
+                <ul className={GRID}>
+                  {shown.slice(0, limit).map((r) => (
+                    <StockCard key={r.Ticker} row={r} sort={sort} onOpen={setOpenTicker} />
+                  ))}
+                </ul>
                 {limit < shown.length ? <div ref={sentinel} className="h-px" aria-hidden /> : null}
                 <p className="tnum mt-6 text-[13px] text-muted">{m.footer(shown.length, counts[0])}</p>
               </>

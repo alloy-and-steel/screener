@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capB, compactUsd, discount, signedPct, usd } from './format'
+import { capB, compactUsd, discount, signTone, signedPct, usd, usdRound } from './format'
 
 // Chinese counts in 萬 (1e4), 億 (1e8) and 兆 (1e12), not thousands: $268B is
 // 2680億, so a wrong power of ten here misstates a company's size tenfold.
@@ -32,6 +32,10 @@ describe('usd', () => {
     expect(usd(20.98)).toBe('$20.98')
     expect(usd(null)).toBe('—')
   })
+
+  it('drops the cents of an estimate from $100 up', () => {
+    expect([1519.36, 99.5, null].map(usdRound)).toEqual(['$1,519', '$99.50', '—'])
+  })
 })
 
 // Against a near-zero fair value the discount runs to -19,788%: noise, and wide
@@ -42,6 +46,13 @@ describe('discount', () => {
     expect(discount(-20.4)).toBe('-20%')
     expect(discount(-19788.3)).toBe('< -999%')
     expect(discount(null)).toBe('—')
+  })
+})
+
+describe('signTone', () => {
+  it('takes no side on a move that is shown as zero', () => {
+    expect([0.4, -0.4, 0.6, -0.6].map((v) => signTone(v))).toEqual(['text-ink', 'text-ink', 'text-up', 'text-down'])
+    expect([-0.04, -0.4].map((v) => signTone(v, 1))).toEqual(['text-ink', 'text-down'])
   })
 })
 

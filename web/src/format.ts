@@ -40,10 +40,17 @@ export function signedPct(v: number | null | undefined, decimals = 0): string {
   return `${shown > 0 ? '+' : ''}${(shown || 0).toFixed(decimals)}%`
 }
 
-// Green up, red down, neutral at zero or missing.
-export function signTone(v: number | null | undefined): string {
-  if (isMissing(v) || typeof v !== 'number' || v === 0) return 'text-ink'
-  return v > 0 ? 'text-up' : 'text-down'
+// How far a fair price sits from today's. Past ten times the price the exact
+// figure says nothing more, and would not fit its tile.
+export function gap(v: number | null | undefined): string {
+  return typeof v === 'number' && v > 999 ? '>999%' : signedPct(v)
+}
+
+// Green up, red down, neutral when missing or shown as zero at this precision.
+export function signTone(v: number | null | undefined, decimals = 0): string {
+  if (isMissing(v) || typeof v !== 'number') return 'text-ink'
+  const shown = Number(v.toFixed(decimals))
+  return shown > 0 ? 'text-up' : shown < 0 ? 'text-down' : 'text-ink'
 }
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
@@ -52,6 +59,13 @@ const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
 export function usd(v: unknown): string {
   if (isMissing(v) || typeof v !== 'number') return DASH
   return USD.format(v)
+}
+
+const USD_WHOLE = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+
+// An estimate in dollars: cents only where they matter, under $100.
+export function usdRound(v: number | null | undefined): string {
+  return typeof v === 'number' && Math.abs(v) >= 100 ? USD_WHOLE.format(v) : usd(v)
 }
 
 // Discount to fair value, whole percent. Past -999% the exact figure only says

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { azqatoVerdict, passCount, passesAll, lynchVerdict, secondVerdict, wealthmaticaVerdict } from './score'
+import { azqatoVerdict, passCount, passesAll, lynchVerdict, secondVerdict, verdicts, wealthmaticaVerdict } from './score'
 import { MESSAGES } from './messages'
 import type { Row, Wealthmatica } from './types'
 
 const EN = MESSAGES.en
 const ZH = MESSAGES['zh-TW']
 
-const az = (tier: 'a' | 'c') => ({ score: 50, tier, passes: 0, total: 6, parts: {}, pctiles: {} }) as unknown as Row['azqato']
+const az = (tier: 's' | 'a' | 'c') => ({ score: 50, tier, passes: 0, total: 6, parts: {}, pctiles: {} }) as unknown as Row['azqato']
 
 const check = (value: number | null, pass: boolean | null) => ({ value, pass })
 
@@ -48,12 +48,11 @@ describe('wealthmaticaVerdict', () => {
   it('marks an N/A check with a dash, never as a fail', () => {
     const v = wealthmaticaVerdict({ Ticker: 'X', wealthmatica: WM } as Row, EN)
     const gm = v.drivers.find((d) => d.label === 'Gross margin')
-    expect(gm).toEqual({ label: 'Gross margin', value: '—', note: '—', failed: false })
+    expect(gm).toEqual({ label: 'Gross margin', value: '—', ok: null })
     expect(v.drivers.find((d) => d.label === 'Growth vs prior year')).toEqual({
       label: 'Growth vs prior year',
       value: '-3.1 pts',
-      note: 'Fail',
-      failed: true,
+      ok: false,
     })
   })
 
@@ -67,13 +66,30 @@ describe('wealthmaticaVerdict', () => {
 })
 
 describe('azqatoVerdict', () => {
-  it('gives each metric its percentile, never 0 or 100, and a dash when it was not ranked', () => {
+  it('gives each metric its percentile, never 0 or 100, and null when it was not ranked', () => {
     const row = { Ticker: 'X', azqato: { ...az('a'), revTTM: 366.3, revFwd: 5, epsTTM: null, epsFwd: -80, pctiles: { revTTM: 0.9991, revFwd: 0.5, epsFwd: 0.0003 } } } as unknown as Row
-    const note = Object.fromEntries(azqatoVerdict(row, EN).drivers.map((d) => [d.label, d.note]))
-    expect(note['Revenue growth, trailing']).toBe('99')
-    expect(note['Revenue growth, forward']).toBe('50')
-    expect(note['EPS growth, trailing']).toBe('—')
-    expect(note['EPS growth, forward']).toBe('1')
+    const rank = Object.fromEntries(azqatoVerdict(row, EN).drivers.map((d) => [d.label, d.rank]))
+    expect(rank['Revenue growth, trailing']).toBe(99)
+    expect(rank['Revenue growth, forward']).toBe(50)
+    expect(rank['EPS growth, trailing']).toBeNull()
+    expect(rank['EPS growth, forward']).toBe(1)
+  })
+})
+
+// The card shows each screen as one figure on a tile whose colour is its strength.
+describe('the tile', () => {
+  const tiles = (r: Partial<Row>) => verdicts({ Ticker: 'X', ...r } as Row, EN).map((v) => [v.figure, v.strength])
+
+  it('is bright for the best grade, plain for a pass, grey for a fail and empty with no data', () => {
+    const best = { Price: 100, azqato: az('s'), Lynch_Lynch_Status: 'Strong Buy', Lynch_FV_GplusD: 242, Graham_Graham_Status: 'Deep Buy', Graham_Graham_FV: 270, wealthmatica: { ...WM, passed: 5 } }
+    expect(tiles(best)).toEqual([['S', 'strong'], ['+142%', 'strong'], ['+170%', 'strong'], ['5/5', 'strong']])
+    const mixed = { Price: 100, azqato: az('a'), Lynch_Lynch_Status: 'Hold', Lynch_FV_GplusD: 90, Graham_Graham_Status: 'Buy', Graham_Graham_FV: 130, wealthmatica: WM }
+    expect(tiles(mixed)).toEqual([['A', 'pass'], ['-10%', 'fail'], ['+30%', 'pass'], ['4/5', 'pass']])
+    expect(tiles({ Price: 100, Lynch_Lynch_Status: 'N/A' })).toEqual([['—', 'none'], ['—', 'none'], ['—', 'none'], ['—', 'none']])
+  })
+
+  it('stops counting a fair value past ten times the price', () => {
+    expect(tiles({ Price: 1, Lynch_Lynch_Status: 'Strong Buy', Lynch_FV_GplusD: 40 })[1]).toEqual(['>999%', 'strong'])
   })
 })
 
@@ -83,7 +99,7 @@ describe('in Chinese', () => {
     expect([wealthmaticaVerdict(r, ZH).label, wealthmaticaVerdict(r, ZH).detail]).toEqual(['通過', '4/5'])
     expect(lynchVerdict(r, ZH).label).toBe('強力買進')
     expect(lynchVerdict(r, ZH).tagline).toBe('相對成長性便宜')
-    expect(wealthmaticaVerdict(r, ZH).drivers[0]).toEqual({ label: '營收成長', value: '+18.2%', note: '通過', failed: false })
+    expect(wealthmaticaVerdict(r, ZH).drivers[0]).toEqual({ label: '營收成長', value: '+18.2%', ok: true })
     expect(passCount(r)).toBe(2)
   })
 

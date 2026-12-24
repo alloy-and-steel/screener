@@ -35,9 +35,12 @@ function BodyEn() {
 
       <Block title="Reading the list">
         <p>
-          A grey verdict is not a pass. “Picked” is the first run in which the stock passed exactly the number of screens it passes now, with the price move since. On a phone, sorting by another figure shows that figure there instead. Later picks never replace the first. Picks began with the first four-screen run in October 2026; those from the older three-screen version aren’t carried over.
+          Each tile is one screen. Bright green is its best grade, dark green a pass, grey not a pass, and a dash means it couldn’t judge. Azqato shows its tier, Wealthmatica the checks passed, and Lynch and Graham how far their fair value sits above or below today’s price.
         </p>
-        <p>Open a stock for the working behind each score, or type its ticker and press Enter. The app checks for new data in the background, and works offline once installed. A dash means the figure is missing. It is never shown as zero.</p>
+        <p>
+          The line below marks today’s price in white, with a dot for each fair-price estimate: green above today, red below. “Since” is the first run in which the stock passed exactly the number of screens it passes now, with the price move from then. Sorting by another figure shows that figure there instead. Later picks never replace the first. Picks began with the first four-screen run in October 2026; those from the older three-screen version aren’t carried over.
+        </p>
+        <p>Open a stock and tap a tile for its working, or type its ticker and press Enter. The app checks for new data in the background, and works offline once installed. A dash means the figure is missing. It is never shown as zero.</p>
       </Block>
 
       <Block title="Azqato">
@@ -102,7 +105,7 @@ function BodyEn() {
 
       <Block title="Fair price">
         <p>
-          Four estimates on one scale: Lynch, Graham, a discounted cash-flow model, and the analysts’ median 12-month target. They often differ by two times or more, so all four are shown, with their median underneath once at least three have a value. The percentage is how far each sits above or below today’s price, which is not the same figure as a discount to fair value.
+          Four estimates on one scale: Lynch, Graham, a discounted cash-flow model, and the analysts’ median 12-month target. They often differ by two times or more, so all four are shown, under their median once at least three have a value. The percentage is how far each sits above or below today’s price, which is not the same figure as a discount to fair value.
         </p>
       </Block>
 
@@ -172,8 +175,9 @@ function BodyZh() {
       </p>
 
       <Block title="如何閱讀清單">
-        <p>灰色的評等代表未通過。「入選」是該股第一次恰好通過目前這個項數的日期，以及其後漲跌；在手機上依其他數字排序時，該處改為顯示那個數字。之後的入選不會取代最早的紀錄。紀錄從 2026 年 10 月第一次四項篩選開始，先前三項篩選版本的紀錄不予沿用。</p>
-        <p>點選股票，或輸入代號後按 Enter，可查看每項分數的計算依據。App 會在背景檢查新資料，安裝後可離線使用。破折號代表缺少數值，絕不會顯示為零。</p>
+        <p>每個方塊代表一項篩選：亮綠為最高評等，深綠為通過，灰色為未通過，破折號為無法判斷。Azqato 顯示等級，Wealthmatica 顯示通過項數，Lynch 與 Graham 顯示合理價值高於或低於目前股價的幅度。</p>
+        <p>下方線條以白線標示目前股價，每個圓點為一種合理價估計，綠色高於股價，紅色低於股價。「至今」的日期是該股第一次恰好通過目前這個項數的日期，後面是其後漲跌；依其他數字排序時，該處改為顯示那個數字。之後的入選不會取代最早的紀錄。紀錄從 2026 年 10 月第一次四項篩選開始，先前三項篩選版本的紀錄不予沿用。</p>
+        <p>點選股票後再點方塊，可查看該項分數的計算依據；也可輸入代號後按 Enter 直接開啟。App 會在背景檢查新資料，安裝後可離線使用。破折號代表缺少數值，絕不會顯示為零。</p>
       </Block>
 
       <Block title="Azqato">
@@ -228,7 +232,7 @@ function BodyZh() {
       </Block>
 
       <Block title="合理價">
-        <p>四種估計畫在同一刻度上：Lynch、Graham、現金流折現模型（DCF），以及分析師 12 個月目標價中位數。彼此常相差兩倍以上，因此四者全部列出；至少三種有數值時，下方另列中位數。百分比是各估計值高於或低於目前股價的幅度，與「相對合理價值折價」不是同一個數字。</p>
+        <p>四種估計畫在同一刻度上：Lynch、Graham、現金流折現模型（DCF），以及分析師 12 個月目標價中位數。彼此常相差兩倍以上，因此四者全部列出；至少三種有數值時，上方另列中位數。百分比是各估計值高於或低於目前股價的幅度，與「相對合理價值折價」不是同一個數字。</p>
       </Block>
 
       <Block title="綜合">

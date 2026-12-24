@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterRows, poolNames, sortRows } from './filters'
+import { filterRows, sortRows } from './filters'
 import type { Row } from './types'
 
 // Minimal rows: only the fields the filters/sorts read.
@@ -81,13 +81,5 @@ describe('filterRows', () => {
   it('finds a sector by its Chinese name too', () => {
     expect(filterRows(rows, { minPass: 0, pool: null, query: '科技' }).map((r) => r.Ticker)).toEqual(['AAPL'])
     expect(filterRows(rows, { minPass: 0, pool: null, query: '必需' }).map((r) => r.Ticker)).toEqual(['KO'])
-  })
-})
-
-describe('poolNames', () => {
-  it('names Total US only for a stock that no curated pool holds', () => {
-    expect(poolNames(row('AAPL', { Indexes: 'S&P500, Nasdaq100, TotalUS' }))).toEqual(['S&P500', 'Nasdaq100'])
-    expect(poolNames(row('SMID', { Indexes: 'TotalUS' }))).toEqual(['TotalUS'])
-    expect(poolNames(row('NONE', { Indexes: null }))).toEqual([])
   })
 })
