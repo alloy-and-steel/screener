@@ -1746,6 +1746,7 @@ def get_yf_price_and_history(ticker: str) -> dict:
         "az_debt": None,
         "az_market_cap": None,
         # Phase 6 additions
+        "name": None,
         "sector": None,
         "beta": None,
         "price_currency": None,
@@ -1817,6 +1818,7 @@ def get_yf_price_and_history(ticker: str) -> dict:
     #    azqato inputs below (it used to be pulled twice; a transient failure
     #    on this single call would zero every azqato metric, i.e. tier F) ────
     info = _yf_fetch("info", lambda: t.info) or {}
+    result["name"] = info.get("longName") or info.get("shortName")
     result["sector"] = info.get("sector")
     result["industry"] = info.get("industry")
     result["analysts"] = _analysts_from_info(info, result["price"])
@@ -2113,6 +2115,7 @@ def get_combined_data(ticker: str, finnhub: dict | None = None) -> dict:
         "az_debt": yf_data["az_debt"],
         "az_market_cap": yf_data["az_market_cap"],
         # ── Phase 6/7 additions — sector/beta/currency, price signals, factors ──
+        "name": yf_data["name"],
         "sector": yf_data["sector"],
         "industry": yf_data["industry"],
         "sa_covered": yf_data["sa_covered"],
@@ -2799,6 +2802,7 @@ def process_ticker(ticker: str, aaa_yield: float, risk_free_rate: float | None =
     row["score_dcf_discount_sub"] = scores["dcf_discount"]
 
     # ── Sector + price signals + fundamental factors ──────────────────
+    row["Name"] = fund.get("name")
     row["Sector"] = fund["sector"]
     row["Dist_52w_High_Pct"] = _r2(fund["dist_52w_high"])
     row["Dist_52w_Low_Pct"] = _r2(fund["dist_52w_low"])

@@ -419,6 +419,7 @@ _SYNTHETIC_LOSS_MAKER = {
         "az_cash": 50.0,
         "az_debt": 100.0,
         "az_market_cap": 1000.0,
+        "name": "Loss Maker Corp.",
         "sector": "Industrials",
         "beta": 1.0,
         "price_currency": "USD",
@@ -471,6 +472,7 @@ def test_negative_eps_is_retained_as_worst_discount_not_a_fetch_error():
         screener.get_combined_data = original
 
     assert row.get("Error") is None
+    assert row["Name"] == "Loss Maker Corp."
     assert row.get("EPS_TTM") is None, "usable_eps=False must not set EPS_TTM (fork's existing N/A contract)"
     assert row["Lynch_Lynch_Status"] == "N/A"
     assert row["Graham_Graham_Status"] == "N/A"
